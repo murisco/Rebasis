@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const html = readFileSync(new URL("../../dashboard/index.html", import.meta.url), "utf8");
+const server = readFileSync(new URL("../../dashboard/server.ts", import.meta.url), "utf8");
+
+test("tax report: pretty preview, plain totals, real file download", () => {
+  // CSV endpoint forces a file download, never an inline raw table.
+  assert.match(server, /"content-disposition": 'attachment; filename="rebasis-tax-export\.csv"'/);
+  assert.match(server, /"content-length": Buffer\.byteLength\(csv\)/);
+  assert.match(server, /"x-content-type-options": "nosniff"/);
+  // Menu opens the pretty report, not the raw CSV.
+  assert.match(html, /<a href="#tax-report">Tax report<\/a>/);
+  assert.ok(!html.includes('<a href="/api/tax.csv" download>Download tax CSV</a>'));
+  // Preview section with totals and plain-English rows.
+  assert.match(html, /<section id="tax-report" aria-label="Tax report">/);
+  for (const id of ["taxHarvests", "taxTotalLoss", "taxTotalBasis", "taxTotalProceeds", "taxRows"]) {
+    assert.ok(html.includes(`id="${id}"`), id);
+  }
+  assert.match(html, /function renderTaxReport\(\)/);
+  assert.match(html, /Sold and bought straight back/);
+  assert.match(html, /loss<\/strong> was recorded and the coin was kept/);
+  // Download button fetches a blob and saves the named file, with fallback.
+  assert.match(html, /data-tax-download/);
+  assert.match(html, /a\.download = "rebasis-tax-export\.csv"/);
+  assert.match(html, /URL\.createObjectURL/);
+  assert.match(html, /Download started: rebasis-tax-export\.csv/);
+  // Mobile-clean cards, no wide table.
+  assert.match(html, /\.tax-card\{min-width:0;overflow-wrap:anywhere/);
+  assert.match(html, /@media \(max-width:560px\)\{\.tax-totals\{grid-template-columns:1fr\}/);
+});

@@ -180,6 +180,21 @@
   .run-more:hover,.run-filter:hover{filter:brightness(1.12)}
   .note{color:var(--muted);font-size:13.5px;line-height:1.65;margin:16px 2px 4px}
 
+  /* Tax report */
+  .tax-totals{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+  .tax-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:16px 0 4px}
+  .tax-actions .btn{text-decoration:none}
+  .tax-list{display:grid;gap:12px;min-width:0}
+  .tax-card{min-width:0;overflow-wrap:anywhere;background:rgba(5,11,20,.38);border:1px solid rgba(255,180,84,.35);border-radius:16px;padding:16px}
+  .tax-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .tax-loss{font-size:22px;font-weight:850;color:var(--amber);font-variant-numeric:tabular-nums}
+  .tax-plain{color:#d7e4f5;font-size:15px;line-height:1.62;margin:0}
+  .tax-meta{display:flex;gap:8px 14px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:13.5px}
+  .tax-meta .proof-links{display:inline-flex;gap:12px;flex-wrap:wrap}
+  .tax-empty{color:var(--muted);text-align:center;padding:26px 10px}
+  @media (max-width:980px){.tax-totals{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:560px){.tax-totals{grid-template-columns:1fr}.tax-card{padding:15px}.tax-actions .btn{flex:1 1 100%;justify-content:center}}
+
   /* On-chain proof */
   .proof-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
   .proof-grid h3{margin:0 0 14px;font-size:17px}
@@ -447,7 +462,7 @@
         <a href="#onchain">On-chain proof</a>
         <a href="https://stellar.expert/explorer/testnet/contract/CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5" target="_blank" rel="noreferrer">Contract ↗</a>
         <a href="https://github.com/murisco/Rebasis" target="_blank" rel="noreferrer">GitHub ↗</a>
-        <a href="/api/tax.csv" download>Download tax CSV</a>
+        <a href="#tax-report">Tax report</a>
         <div class="menu-vault" role="group" aria-label="Choose active vault">
           <div class="menu-vault-label">Active vault</div>
           <button id="useMyVaultBtn" type="button" aria-pressed="false" disabled>My vault</button>
@@ -743,7 +758,29 @@
       </div>
       <div class="run-list" id="runsBody"><div class="run-empty">Loading runs…</div></div>
       <button class="run-more" id="runsMore" type="button" hidden>Show more</button>
-      <p class="note">Harvests export to a tax-ready CSV — <a href="/api/tax.csv" download>download tax-export.csv</a>. Live testnet runs link to sell and buyback proof; the swapped amount is capped at 10 XLM even for larger purchases.</p>
+      <p class="note">Harvests are collected in the <a href="#tax-report">tax report</a> below, with a CSV download for your records. Live testnet runs link to sell and buyback proof; the swapped amount is capped at 10 XLM even for larger purchases.</p>
+    </div>
+  </section>
+
+  <!-- Tax report -->
+  <section id="tax-report" aria-label="Tax report">
+    <div class="sec-head">
+      <div><h2>Tax report</h2>
+      <p>Every booked loss in plain English — what you paid, what it sold for, the loss recorded, and the proof. Download the CSV for your tax records; Rebasis records, it is not tax advice.</p></div>
+    </div>
+    <div class="tax-totals">
+      <div class="stat"><div class="label">Harvests</div><div class="num teal" id="taxHarvests">—</div><div class="sub">losses booked, coin kept</div></div>
+      <div class="stat"><div class="label">Total loss booked</div><div class="num amber-t" id="taxTotalLoss">—</div><div class="sub">ready for your tax records</div></div>
+      <div class="stat"><div class="label">Total cost basis</div><div class="num" id="taxTotalBasis">—</div><div class="sub">what the purchases cost</div></div>
+      <div class="stat"><div class="label">Total proceeds</div><div class="num" id="taxTotalProceeds">—</div><div class="sub">what they sold for</div></div>
+    </div>
+    <div class="card table-card">
+      <div class="tax-actions">
+        <button class="btn btn-primary" type="button" data-tax-download>⬇ Download tax CSV</button>
+        <span class="note" style="margin:0">File: <span class="mono">rebasis-tax-export.csv</span> · one row per harvest</span>
+      </div>
+      <p class="note" id="taxDownloadMsg" role="status" aria-live="polite"></p>
+      <div class="tax-list" id="taxRows"><div class="tax-empty">Loading tax report…</div></div>
     </div>
   </section>
 
@@ -761,7 +798,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>64/64 agent · 7/7 contract</b></div>
+        <div class="kv"><span>Tests</span><b>65/65 agent · 7/7 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -997,6 +1034,52 @@
   $("runsMore").addEventListener("click", () => { runsVisible += RUNS_BATCH; renderRuns(); });
   $("runsFilterAll").addEventListener("click", () => { runsFilter = "all"; runsVisible = RUNS_PAGE; renderRuns(); });
   $("runsFilterHarvests").addEventListener("click", () => { runsFilter = "harvests"; runsVisible = RUNS_PAGE; renderRuns(); });
+
+  function renderTaxReport() {
+    const harvests = allRuns.filter((r) => r.decision.action === "harvest");
+    const sum = (key) => harvests.reduce((a, r) => a + (Number(r.decision[key]) || 0), 0);
+    $("taxHarvests").textContent = harvests.length.toLocaleString();
+    $("taxTotalLoss").textContent = money(sum("realisedLossUsd"));
+    $("taxTotalBasis").textContent = money(sum("costBasisUsd"));
+    $("taxTotalProceeds").textContent = money(sum("proceedsUsd"));
+    $("taxRows").innerHTML = harvests.length ? harvests.map((r) => {
+      const d = r.decision;
+      const proofLinks = [
+        r.swap?.sellTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.sellTxHash)}" target="_blank" rel="noreferrer">Sell proof ↗</a>` : "",
+        r.swap?.rebuyTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.rebuyTxHash)}" target="_blank" rel="noreferrer">Buyback proof ↗</a>` : "",
+        r.proofExplorerUrl ? `<a href="${esc(r.proofExplorerUrl)}" target="_blank" rel="noreferrer">Vault receipt ↗</a>` : "",
+      ].filter(Boolean).join("");
+      return `<article class="tax-card">` +
+        `<div class="tax-head"><span class="badge-decision harvest">● LOSS BOOKED</span>` +
+        `<span class="tax-loss">${money(d.realisedLossUsd || 0)}</span></div>` +
+        `<p class="tax-plain">Sold and bought straight back <strong>${Number(d.amount).toLocaleString()} XLM</strong>: ` +
+        `it cost <strong>${money(d.costBasisUsd || 0)}</strong>, sold for <strong>${money(d.proceedsUsd || 0)}</strong> ` +
+        `(${pctFromBps(d.lossBps || 0)} below cost at $${esc(r.price.priceUsd)} ${esc(plainPriceSource(r.price.source))}), ` +
+        `so a <strong>${money(d.realisedLossUsd || 0)} loss</strong> was recorded and the coin was kept at the new $${esc(r.price.priceUsd)} basis.</p>` +
+        `<div class="tax-meta"><span>${esc(fmtTime(r.startedAt))} UTC</span><span>${esc(r.scope?.label ?? "Demo book")}</span>` +
+        (proofLinks ? `<span class="proof-links">${proofLinks}</span>` : `<span>Simulated — no transaction</span>`) +
+        `</div></article>`;
+    }).join("") : `<div class="tax-empty">No harvests booked yet — booked losses will appear here.</div>`;
+  }
+  async function downloadTaxCsv(btn) {
+    const msg = $("taxDownloadMsg");
+    const original = btn.textContent;
+    btn.disabled = true; btn.textContent = "Preparing download…";
+    try {
+      const res = await fetch("/api/tax.csv", { headers: { accept: "text/csv" } });
+      if (!res.ok) throw new Error("Download failed (" + res.status + ").");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(new Blob([blob], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = "rebasis-tax-export.csv"; a.rel = "noreferrer";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      if (msg) msg.textContent = "✅ Download started: rebasis-tax-export.csv — check your downloads. The preview above stays here.";
+    } catch (e) {
+      if (msg) msg.innerHTML = "Download could not start in this browser. <a href=\"/api/tax.csv\" download=\"rebasis-tax-export.csv\">Tap here to download the CSV file</a>.";
+    } finally { btn.disabled = false; btn.textContent = original; }
+  }
+  document.querySelectorAll("[data-tax-download]").forEach((btn) => btn.addEventListener("click", () => downloadTaxCsv(btn)));
   async function load() {
     const s = await (await fetch("/api/state")).json();
     const proof = s.proof ?? { runs: s.runs.length, harvests: 0, lossesBookedUsd: 0, missedRuns: 0, anchoredRuns: 0, lastRunAt: null };
@@ -1049,6 +1132,7 @@
 
     allRuns = [...s.runs].reverse();
     renderRuns();
+    renderTaxReport();
 
     // Checks chart (one bar per run)
     const bars = (s.chart && s.chart.bars) || [];

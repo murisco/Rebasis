@@ -89,7 +89,7 @@ Honest notes: shared demo vault v2 on Stellar testnet — every deposit is credi
 | Soroswap testnet sell / rebuy tx | ✅ Live 2026-12-23: 10 XLM → 1.1290183 USDC [sell](https://stellar.expert/explorer/testnet/tx/09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672) → 9.9400916 XLM [rebuy](https://stellar.expert/explorer/testnet/tx/dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d), both SUCCESS |
 | Agent runs / missed runs | 200 checks, 7 harvests, $267.97 losses booked, 0 missed as of 2026-12-26 21:14 WAT (live `/api/state`); refresh at submission |
 | Personal vault (phone) | Personal vault phone proof (2026-12-26 21:11 WAT): user created own v3 vault [`CDTDSNTG…UUIJTJ`](https://stellar.expert/explorer/testnet/contract/CDTDSNTGCQJ27F6GL727LK7KB6PHT2DRXVGDYN3H2FZRUJ6ZONUUIJTJ) inside Varial, deposited 100 test XLM, saved 100 XLM lot at $0.42; agent harvested directly from that vault in one atomic tx [`af85dfe7…`](https://stellar.expert/explorer/testnet/tx/af85dfe728df3fb220d52d6a4187b81deaf7f06dbe6407e531cfd36a46459db3) — capped 10 XLM slice → 1.1556913 USDC → 9.9400917 XLM back, $16.00 loss booked, receipt #0. Honest note: re-saving the same lot twice re-booked it (receipts #1/#2, vault 99.8202748 XLM after 3 spreads); re-save dedupe fixed with regression test. |
-| Tests | Agent 64/64 (`npm test`); contract 7/7 (`cargo test`, soroban-sdk 25) |
+| Tests | Agent 65/65 (`npm test`); contract 7/7 (`cargo test`, soroban-sdk 25) |
 | Testnet owner account | `GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP` |
 | Testnet agent account | `GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF` |
 

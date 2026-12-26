@@ -87,8 +87,15 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname === "/api/tax.csv") {
       const state = await loadState();
-      res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="rebasis-tax-export.csv"' });
-      res.end(taxCsv(state));
+      const csv = taxCsv(state);
+      res.writeHead(200, {
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": 'attachment; filename="rebasis-tax-export.csv"',
+        "content-length": Buffer.byteLength(csv),
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      });
+      res.end(csv);
       return;
     }
     if (url.pathname === "/api/demo/run" && req.method === "POST") {
