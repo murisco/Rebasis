@@ -199,4 +199,15 @@ test("active vault identity: personal vs shared is crystal clear, deposit target
   // legacy withdraw selection must not overwrite the personal vault
   assert.ok(html.includes('lsSet("selected-vault", "previous")'));
   assert.ok(!html.includes('lsSet("my-vault", "CAZEX3YV'), "legacy selection must not clobber personal vault");
+  // switcher lives in the hamburger menu, not on the main page; banner stays
+  const menu = html.slice(html.indexOf('id="siteMenu"'), html.indexOf("</nav>"));
+  assert.ok(menu.includes('id="useMyVaultBtn"') && menu.includes('id="useSharedVaultBtn"'), "vault switcher in hamburger menu");
+  assert.ok(menu.includes("Active vault"), "menu vault section labelled");
+  const banner = html.slice(html.indexOf('id="vaultIdentity"'), html.indexOf('id="vaultBalLabel"'));
+  assert.ok(!banner.includes("useMyVaultBtn") && !banner.includes("useSharedVaultBtn"), "no switcher buttons in main-page banner");
+  assert.ok(banner.includes("Switch vault in the ☰ menu"), "banner points to menu switcher");
+  assert.ok(!html.includes("vault-switch"), "old main-page switcher gone");
+  // personal vault is the default when one exists; shared proof stays visible
+  assert.match(html, /return personalVaultId\(\) \? "mine" : "shared";/);
+  assert.ok(html.includes('id="proof"') && html.includes('id="runs"') && html.includes('id="onchain"'), "shared proof sections remain");
 });
