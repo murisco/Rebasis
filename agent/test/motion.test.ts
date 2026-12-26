@@ -46,3 +46,14 @@ test("motion UI: reduced-motion respected, no preloader, core UI intact", () => 
   // Ledger fetch failure is graceful, never blocks the page.
   assert.match(html, /unavailable right now/);
 });
+
+test("premium hero + basis-reset loop logo", () => {
+  assert.match(html, /class="logo-mark"/);
+  assert.match(html, /hero-bg/);
+  assert.match(html, /basis-chart/);
+  assert.match(html, /\$0\.42 → \$0\.26/);
+  assert.match(html, /@keyframes bcDraw/);
+  assert.match(html, /class="h-line/);
+  assert.match(html, /connectBtnHero/);
+  assert.match(html, /prefers-reduced-motion: reduce/);
+});

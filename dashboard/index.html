@@ -9,7 +9,7 @@
 <meta property="og:description" content="Books your crypto losses for tax. You keep the coin." />
 <meta property="og:type" content="website" />
 <script>(function(){try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}var interacted=false;['pointerdown','touchstart','keydown','wheel'].forEach(function(ev){window.addEventListener(ev,function(){interacted=true;},{passive:true,once:true});});function top(){if(interacted)return;try{if(location.hash)history.replaceState(null,'',location.pathname+location.search);}catch(e){}try{window.scrollTo({top:0,left:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}}window.__rebasisForceTop=top;window.__rebasisInteracted=function(){return interacted;};top();document.addEventListener('DOMContentLoaded',top);window.addEventListener('load',top);window.addEventListener('pageshow',top);[0,50,150,300,600,1000,1800].forEach(function(t){setTimeout(top,t);});if(window.requestAnimationFrame)requestAnimationFrame(function(){top();requestAnimationFrame(top);});})();</script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308121f'/%3E%3Cpath d='M18 14v30h24' stroke='%232ee6a8' stroke-width='7' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='45' cy='20' r='6' fill='%23ffb454'/%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='64' y2='64'%3E%3Cstop offset='0' stop-color='%232ee6a8'/%3E%3Cstop offset='1' stop-color='%2338bdf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23071426'/%3E%3Cpath d='M21 50V15h12.5a9.5 9.5 0 0 1 1.8 18.8L27 34h-6' fill='none' stroke='url(%23g)' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M32 34l11 13' stroke='%23ffb454' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M47 39a15 15 0 0 1-19 12' fill='none' stroke='url(%23g)' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E" />
 <style>
   :root{
     color-scheme:dark;
@@ -439,13 +439,57 @@
     .btn::after{display:none}.card,.stat,.step,.guide-step,.run-card,.flow-steps .fstep{transition:none}
     .proof-ticker{overflow-x:auto;mask-image:none}
   }
+
+  /* Premium hero + logo (basis-reset loop) */
+  .logo-mark{flex:0 0 auto;filter:drop-shadow(0 8px 20px rgba(25,200,216,.28));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+  .brand:hover .logo-mark{transform:rotate(-4deg) scale(1.05)}
+  .hero{position:relative;isolation:isolate;--px:0;--py:0}
+  .hero>*{position:relative;z-index:1}
+  .hero-bg{position:absolute;inset:-70px -12vw -30px;z-index:0;overflow:hidden;pointer-events:none;
+    -webkit-mask-image:radial-gradient(75% 90% at 50% 35%,#000 55%,transparent 100%);mask-image:radial-gradient(75% 90% at 50% 35%,#000 55%,transparent 100%)}
+  .hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(148,197,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(148,197,255,.07) 1px,transparent 1px);
+    background-size:46px 46px;transform:perspective(700px) rotateX(58deg) translateY(38%) scale(1.4);transform-origin:bottom;opacity:.55}
+  .mesh{position:absolute;border-radius:50%;filter:blur(46px);opacity:.55;will-change:transform}
+  .mesh.m1{width:460px;height:460px;right:2%;top:-160px;background:radial-gradient(circle,rgba(25,200,216,.5),transparent 65%);animation:meshDrift 11s ease-in-out infinite alternate}
+  .mesh.m2{width:400px;height:400px;left:-120px;top:10%;background:radial-gradient(circle,rgba(46,230,168,.42),transparent 65%);animation:meshDrift 13s ease-in-out infinite alternate-reverse}
+  .mesh.m3{width:280px;height:280px;left:42%;bottom:-170px;background:radial-gradient(circle,rgba(255,180,84,.30),transparent 65%);animation:meshDrift 15s ease-in-out infinite alternate}
+  @keyframes meshDrift{from{transform:translate3d(calc(var(--px)*14px),calc(var(--py)*10px),0) scale(1)}to{transform:translate3d(calc(var(--px)*-18px - 26px),calc(var(--py)*-12px + 22px),0) scale(1.12)}}
+  .h-line{display:block;animation:riseIn .85s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+  .hero .lede{animation:riseIn .85s .38s cubic-bezier(.2,.8,.2,1) both}
+  .hero .ctas{animation:riseIn .85s .5s cubic-bezier(.2,.8,.2,1) both}
+  .hero .btn-primary{will-change:transform}
+  .vault{background:linear-gradient(160deg,rgba(25,200,216,.16),rgba(11,23,40,.78) 48%,rgba(46,230,168,.08));
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border-color:rgba(94,234,212,.34);box-shadow:0 34px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.09),0 0 0 1px rgba(25,200,216,.06);
+    transform:translate3d(calc(var(--px)*7px),calc(var(--py)*6px),0);transition:transform .25s ease-out}
+  @keyframes vaultFloat{0%,100%{margin-top:0}50%{margin-top:-8px}}
+  .vault.rise{animation:riseIn .75s cubic-bezier(.2,.8,.2,1) both,vaultFloat 7s ease-in-out 1.2s infinite}
+  .orbit{position:absolute;width:150px;height:150px;right:-46px;top:-46px;border:1px dashed rgba(94,234,212,.4);border-radius:50%;pointer-events:none;animation:ringSpin 16s linear infinite}
+  .orbit-dot{position:absolute;top:-5px;left:50%;width:10px;height:10px;border-radius:50%;background:var(--teal);box-shadow:0 0 16px var(--teal)}
+  .basis-chart{margin-top:20px;background:rgba(5,11,20,.5);border:1px solid var(--line);border-radius:16px;padding:14px 16px 10px;position:relative}
+  .bc-head{display:flex;justify-content:space-between;gap:12px;font-size:12px;font-weight:750;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .bc-head b{color:#b8f5dd;letter-spacing:0}
+  .basis-chart svg{width:100%;height:auto;display:block;margin-top:6px}
+  .bc-grid{stroke:rgba(148,197,255,.13);stroke-width:1}
+  .bc-area{fill:rgba(46,230,168,.10);opacity:0;animation:bcFade 1s ease 1.5s both}
+  .bc-line{fill:none;stroke:url(#bcGrad);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:420;stroke-dashoffset:420;animation:bcDraw 2.2s cubic-bezier(.4,0,.2,1) .7s both}
+  @keyframes bcDraw{to{stroke-dashoffset:0}}
+  @keyframes bcFade{to{opacity:1}}
+  .bc-dot{fill:#0b1728;stroke-width:3;opacity:0;animation:bcFade .4s ease both}
+  .bc-dot.d1{stroke:var(--amber);animation-delay:.8s}.bc-dot.d2{stroke:var(--teal);animation-delay:1.7s}.bc-dot.d3{stroke:#38bdf8;animation-delay:2.6s}
+  .bc-labels{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--faint);font-weight:650}
+  @media (max-width:560px){.hero-bg{inset:-40px -30px -10px}.mesh{filter:blur(34px)}.orbit{width:104px;height:104px;right:-34px;top:-34px}.bc-labels span:nth-child(2){display:none}}
+  @media (prefers-reduced-motion:reduce){
+    .mesh,.orbit,.h-line,.hero .lede,.hero .ctas,.vault.rise,.bc-line,.bc-area,.bc-dot{animation:none!important}
+    .bc-line{stroke-dashoffset:0}.bc-area,.bc-dot{opacity:1}.vault{transform:none}.logo-mark{transition:none}
+  }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap nav">
     <a class="brand" href="#top" aria-label="Rebasis home">
-      <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b1728" stroke="rgba(148,197,255,.35)"/><path d="M20 46V18h11a8.5 8.5 0 0 1 0 17H20m13 0 11 11" stroke="#2ee6a8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="45" cy="20" r="6" fill="#ffb454"/></svg>
+      <svg class="logo-mark" width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="rbGrad" x1="0" y1="0" x2="64" y2="64"><stop offset="0" stop-color="#2ee6a8"/><stop offset=".55" stop-color="#19c8d8"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#071426"/><rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="url(#rbGrad)" stroke-opacity=".55"/><path d="M21 50V15h12.5a9.5 9.5 0 0 1 1.8 18.8L27 34h-6" fill="none" stroke="url(#rbGrad)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 34l11 13" fill="none" stroke="#ffb454" stroke-width="6" stroke-linecap="round"/><path d="M47 39a15 15 0 0 1-19 12" fill="none" stroke="url(#rbGrad)" stroke-width="4.5" stroke-linecap="round"/><path d="M24 45l4 6 6-3" fill="none" stroke="url(#rbGrad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>Rebasis<small>On Stellar</small></span>
     </a>
     <div class="nav-actions">
@@ -486,10 +530,10 @@
 
 <main class="wrap" id="top">
   <!-- Hero -->
-  <div class="hero">
+  <div class="hero" id="hero"><div class="hero-bg" aria-hidden="true"><i class="mesh m1"></i><i class="mesh m2"></i><i class="mesh m3"></i><i class="hero-grid"></i></div>
     <div class="rise" style="--d:.02s">
       <span class="eyebrow">Stellar Hacks: Full Orbit</span>
-      <h1>Books your crypto losses for tax. <span class="grad">You keep the coin.</span></h1>
+      <h1><span class="h-line" style="--d:.05s">Books your crypto</span><span class="h-line" style="--d:.16s">losses for tax.</span><span class="h-line grad" style="--d:.27s">You keep the coin.</span></h1>
       <p class="lede">Sign <strong>one capped permission</strong> into a Soroban vault. Every <strong>30 minutes</strong> the Rebasis agent checks your FIFO purchase lots against today’s price — and when a loss is worth booking, it swaps out and straight back, records the loss, and publishes the proof. Works with your tax country’s rebuy rules — instant buyback or 31-day delayed mode — and publishes proof of every check.</p>
       <div class="ctas">
         <button class="btn btn-primary" id="connectBtnHero" type="button">Connect Wallet</button>
@@ -513,13 +557,23 @@
 
     <aside class="vault rise" style="--d:.16s" aria-label="Vault summary">
       <div class="vault-ring" aria-hidden="true"></div><div class="particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="vault-head"><span class="t">Soroban vault · testnet</span><span class="chip">Capped permission</span></div>
+      <div class="orbit" aria-hidden="true"><span class="orbit-dot"></span></div><div class="vault-head"><span class="t">Soroban vault · testnet</span><span class="chip">Capped permission</span></div>
       <div class="vault-amount" id="vaultLosses">$—</div>
       <div class="vault-sub">losses booked by the agent so far · position kept</div>
       <div class="flow" aria-hidden="true">
         <div class="node"><b>XLM</b><span>your coin</span></div><span class="arrow">→</span>
         <div class="node"><b>USDC</b><span>loss realised</span></div><span class="arrow">→</span>
         <div class="node"><b>XLM</b><span>straight back</span></div>
+      </div>
+      <div class="basis-chart" aria-label="Cost basis reset example: bought at 42 cents, new basis 26 cents">
+        <div class="bc-head"><span>Cost basis reset</span><b>$0.42 → $0.26</b></div>
+        <svg viewBox="0 0 320 92" role="img" aria-hidden="true"><defs><linearGradient id="bcGrad" x1="0" y1="0" x2="320" y2="0"><stop offset="0" stop-color="#ffb454"/><stop offset=".55" stop-color="#2ee6a8"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
+        <path class="bc-grid" d="M8 18H312M8 48H312M8 78H312"/>
+        <path class="bc-area" d="M14 22h86l34 34h172v28H14z"/>
+        <path class="bc-line" d="M14 22h86l34 34h172"/>
+        <circle class="bc-dot d1" cx="14" cy="22" r="5"/><circle class="bc-dot d2" cx="134" cy="56" r="5"/><circle class="bc-dot d3" cx="306" cy="56" r="5"/>
+        </svg>
+        <div class="bc-labels"><span>Bought $0.42</span><span>Harvest</span><span>New basis $0.26 · coin kept</span></div>
       </div>
       <div class="vault-rows">
         <div><span>Max per harvest</span><b id="policyMax">—</b></div>
@@ -799,7 +853,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>66/66 agent · 7/7 contract</b></div>
+        <div class="kv"><span>Tests</span><b>67/67 agent · 7/7 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -819,7 +873,7 @@
     <div class="foot-grid">
       <div>
         <a class="brand" href="#top">
-          <svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b1728" stroke="rgba(148,197,255,.35)"/><path d="M20 46V18h11a8.5 8.5 0 0 1 0 17H20m13 0 11 11" stroke="#2ee6a8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="45" cy="20" r="6" fill="#ffb454"/></svg>
+          <svg class="logo-mark" width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="rbGrad2" x1="0" y1="0" x2="64" y2="64"><stop offset="0" stop-color="#2ee6a8"/><stop offset=".55" stop-color="#19c8d8"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#071426"/><rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="url(#rbGrad2)" stroke-opacity=".55"/><path d="M21 50V15h12.5a9.5 9.5 0 0 1 1.8 18.8L27 34h-6" fill="none" stroke="url(#rbGrad2)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 34l11 13" fill="none" stroke="#ffb454" stroke-width="6" stroke-linecap="round"/><path d="M47 39a15 15 0 0 1-19 12" fill="none" stroke="url(#rbGrad2)" stroke-width="4.5" stroke-linecap="round"/><path d="M24 45l4 6 6-3" fill="none" stroke="url(#rbGrad2)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>Rebasis</span>
         </a>
         <div>An autonomous tax-loss agent on Stellar, built for Stellar Hacks: Full Orbit. Pattern inspired by Harvo (Solana) — rebuilt for Soroban vaults, Stellar swaps and global country modes (instant vs 31-day rebuy). No code copied.</div>
@@ -2234,6 +2288,26 @@
       }
     } catch { if (!wallet.address) notDetected(); }
   })();
+</script>
+
+<script>
+(function(){
+  var hero=document.getElementById('hero'); if(!hero) return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if(!window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+  var raf=null;
+  hero.addEventListener('pointermove',function(e){
+    var r=hero.getBoundingClientRect();
+    var x=((e.clientX-r.left)/r.width-.5)*2, y=((e.clientY-r.top)/r.height-.5)*2;
+    if(raf) cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(function(){hero.style.setProperty('--px',x.toFixed(3));hero.style.setProperty('--py',y.toFixed(3));});
+  });
+  hero.addEventListener('pointerleave',function(){hero.style.setProperty('--px',0);hero.style.setProperty('--py',0);});
+  var cta=document.getElementById('connectBtnHero');
+  if(cta){cta.addEventListener('pointermove',function(e){var r=cta.getBoundingClientRect();
+    cta.style.transform='translate('+((e.clientX-r.left-r.width/2)*.12)+'px,'+((e.clientY-r.top-r.height/2)*.22-1)+'px)';});
+    cta.addEventListener('pointerleave',function(){cta.style.transform='';});}
+})();
 </script>
 </body>
 </html>
