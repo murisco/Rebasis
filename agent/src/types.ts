@@ -81,7 +81,7 @@ export interface ScheduledRebuy {
 
 export interface UserVaultRegistration {
   id: string; owner: string; contractId: string; shared: boolean; country: string;
-  lots: Lot[]; harvestedKeys: string[]; scheduledRebuys: ScheduledRebuy[];
+  lots: Lot[]; harvestedKeys: string[]; seenLots?: string[]; scheduledRebuys: ScheduledRebuy[];
   createdAt: string; updatedAt: string; lastCheckAt: string | null; nextCheckAt: string | null;
   lastResult: string | null; lastRunId: string | null;
 }

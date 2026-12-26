@@ -12,7 +12,7 @@ You sign one capped permission. Every 30 minutes Rebasis compares what you paid 
 
 | Item | Value |
 |---|---|
-| Agent proof (live) | **157 checks, 4 harvests, $220 losses booked, 0 missed** as of 2026-12-26 12:04 WAT — verify at [`/api/state`](https://rebasis-production.up.railway.app/api/state); refresh at submission |
+| Agent proof (live) | **200 checks, 7 harvests, $267.97 losses booked, 0 missed** as of 2026-12-26 21:14 WAT — verify at [`/api/state`](https://rebasis-production.up.railway.app/api/state); refresh at submission |
 | Soroban vault v3 (testnet, current) | [`CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5`](https://stellar.expert/explorer/testnet/contract/CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5) — deployed 2026-12-26, WASM `1030c827…2dedf`; **per-depositor ledger + withdraw your own deposit anytime + **harvest swaps directly from the vault** via Soroswap router, atomically** |
 | Direct vault swap | Direct-from-vault proof (2026-12-26): vault `CDBDXILP…MPNVH5` sold 10 XLM → 1.1548714 USDC → 9.9400911 XLM back in ONE transaction [`bc484ddc…`](https://stellar.expert/explorer/testnet/tx/bc484ddcd8b13c7ce89d20a40d4ccedcd8268ab59ab3a911a20124397b200572); vault balance 100 → 99.9400911 XLM, depositor credit dropped only by the 0.0599089 XLM spread. No agent-account float. |
 | Vault v1 (historical) | [`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF) — 2026-12-23, owner-only withdraw flaw found in user testing, emptied in migration (see below) |
@@ -21,9 +21,10 @@ You sign one capped permission. Every 30 minutes Rebasis compares what you paid 
 | On-chain harvest receipt | `record_harvest` v2 [`d2cafbcb…`](https://stellar.expert/explorer/testnet/tx/d2cafbcb9ef00d674fee30885c610a6b92997b6244b865f2a13dc32e367af473) — receipt #0, harvest_count 1 (v1 receipt [`19e68863…`](https://stellar.expert/explorer/testnet/tx/19e68863e1a058edfeb69ff4966aba1beee03c7a6ecd28b07c78693bd05fcdae) historical) |
 | Live Soroswap round-trip | 10 XLM → 1.1290183 USDC ([sell](https://stellar.expert/explorer/testnet/tx/09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672)) → 9.9400916 XLM ([rebuy](https://stellar.expert/explorer/testnet/tx/dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d)), both SUCCESS |
 | First unattended harvest | 2026-12-23 14:45 UTC, agent alone: capped 10 XLM slice sold ([tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)), 9.9400907 XLM rebought ([tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)); $40 loss booked, position kept |
+| Personal vault (phone) | Personal vault phone proof (2026-12-26 21:11 WAT): user created own v3 vault [`CDTDSNTG…UUIJTJ`](https://stellar.expert/explorer/testnet/contract/CDTDSNTGCQJ27F6GL727LK7KB6PHT2DRXVGDYN3H2FZRUJ6ZONUUIJTJ) inside Varial, deposited 100 test XLM, saved 100 XLM lot at $0.42; agent harvested directly from that vault in one atomic tx [`af85dfe7…`](https://stellar.expert/explorer/testnet/tx/af85dfe728df3fb220d52d6a4187b81deaf7f06dbe6407e531cfd36a46459db3) — capped 10 XLM slice → 1.1556913 USDC → 9.9400917 XLM back, $16.00 loss booked, receipt #0. Honest note: re-saving the same lot twice re-booked it (receipts #1/#2, vault 99.8202748 XLM after 3 spreads); re-save dedupe fixed with regression test. |
 | Phone-proven wallet flow | 2026-12-26 inside Varial app browser: Connect Wallet → WalletConnect → deposit **10 test XLM SUCCESS** (tx `96fd6a306bb7…`) |
 | Tax CSV | Downloadable live: [`/api/tax.csv`](https://rebasis-production.up.railway.app/api/tax.csv) |
-| Tests | Agent/dashboard **62/62** (`npm test`) · Contract **7/7** (`cargo test`) |
+| Tests | Agent/dashboard **63/63** (`npm test`) · Contract **7/7** (`cargo test`) |
 
 ## Try it in 2 minutes (no real money)
 

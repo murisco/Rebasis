@@ -24,3 +24,10 @@ test("user vault skip plain reason and paused",async()=>{
  const r=await checkUserVault(st,reg,deps); assert.equal(r.decision.action,"skip"); assert.match(r.decision.reason,/No purchase is down 10%/);
  const s2=setup(); const r2=await checkUserVault(s2.st,s2.reg,{...deps,readVault:async()=>vault("10",true)});
  assert.match(r2.decision.reason,/Paused/);});
+
+test("re-saving harvested lot does not re-add it",async()=>{
+ const{st,reg}=setup(); const deps={readVault:async()=>vault(),price:async()=>({asset:"XLM",priceUsd:0.26,source:"demo price",fetchedAt:new Date().toISOString()}),swap:async()=>({mode:"live-testnet" as const,sellTxHash:"s",rebuyTxHash:"b",note:"ok"}),recordHarvest:async()=>"r"};
+ await checkUserVault(st,reg,deps);
+ upsertRegistration(st,{owner,contractId:cid,shared:false,country:"NG",lot:{id:"l9",asset:"XLM",amount:10,costPerUnitUsd:0.42,acquiredAt:"2026-09-01"}});
+ assert.equal(reg.lots.some(l=>l.costPerUnitUsd===0.42),false);
+ const r=await checkUserVault(st,reg,deps); assert.equal(r.decision.action,"skip");});

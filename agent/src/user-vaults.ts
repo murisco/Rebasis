@@ -39,8 +39,12 @@ export function upsertRegistration(state: BookState, input: {
     state.userVaults.push(reg);
   }
   reg.country = countryMode(input.country).code; reg.shared = input.shared; reg.updatedAt = now;
-  const same = reg.lots.some((l) => l.amount === input.lot.amount && l.costPerUnitUsd === input.lot.costPerUnitUsd && l.acquiredAt === input.lot.acquiredAt);
-  if (!same) reg.lots.push(input.lot);
+  const fp = `${input.lot.amount}|${input.lot.costPerUnitUsd}|${input.lot.acquiredAt}`;
+  reg.seenLots ??= reg.lots.map((l) => `${l.amount}|${l.costPerUnitUsd}|${l.acquiredAt}`);
+  // A lot already harvested must not be re-added by tapping Save again.
+  const alreadyHarvested = state.runs.some((r) => r.scope?.registrationId === reg.id && r.decision.action === "harvest" &&
+    r.decision.lotsConsumed.some((c) => c.amount === input.lot.amount && c.costPerUnitUsd === input.lot.costPerUnitUsd));
+  if (!reg.seenLots.includes(fp) && !alreadyHarvested) { reg.lots.push(input.lot); reg.seenLots.push(fp); }
   if (!reg.nextCheckAt) reg.nextCheckAt = now;
   return reg;
 }
