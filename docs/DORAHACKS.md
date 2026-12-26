@@ -63,7 +63,7 @@ npm run agent  # 30-minute scheduler loop with missed-run detection
 
 ## Judge test procedure — try it in 2 minutes (wallet connect)
 
-Live site: https://lossbook-production.up.railway.app — testnet only, no real money.
+Live site: https://rebasis-production.up.railway.app — testnet only, no real money.
 
 1. **Install Varial Wallet (formerly Freighter), switch to Testnet.** Freighter is now **Varial Wallet** — same wallet, new name. On a computer, install the [Varial Wallet extension](https://www.freighter.app/), create a wallet, then Varial → Settings → Network → **Testnet**. Rebasis refuses mainnet. **On a phone:** install the Varial Wallet app, create a wallet, switch it to **Testnet**, then tap Connect Wallet → WalletConnect → Open wallet app and approve. View-only address paste is only a fallback.
 2. **Connect.** On the live site tap **Connect Wallet** and pick your preference — WalletConnect (wallet app), Browser wallet, Albedo, or view-only fallback — then approve in your wallet. You should see your address with a green **TESTNET** badge next to the live vault balance. Signing never leaves your wallet.
@@ -78,7 +78,7 @@ Honest notes: shared demo vault v2 on Stellar testnet — every deposit is credi
 
 | Item | Value |
 |---|---|
-| Live demo URL | https://lossbook-production.up.railway.app — live, agent running every 30 min |
+| Live demo URL | https://rebasis-production.up.railway.app — live, agent running every 30 min |
 | GitHub repo | https://github.com/murisco/Lossbook |
 | Soroban vault contract (testnet) | [`CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5`](https://stellar.expert/explorer/testnet/contract/CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5) — v3 deployed 2026-12-26, WASM hash `1030c827…2dedf`, per-depositor ledger + withdraw_own + harvest_swap direct-from-vault; v2 `CAZEX3YV…M7ESI` superseded same day; v1 `CBUURFXO…JCFOF` historical, emptied in migration, user 10 test XLM returned tx `66087991…` |
 | Direct vault swap | Direct-from-vault proof (2026-12-26): vault `CDBDXILP…MPNVH5` sold 10 XLM → 1.1548714 USDC → 9.9400911 XLM back in ONE transaction [`bc484ddc…`](https://stellar.expert/explorer/testnet/tx/bc484ddcd8b13c7ce89d20a40d4ccedcd8268ab59ab3a911a20124397b200572); vault balance 100 → 99.9400911 XLM, depositor credit dropped only by the 0.0599089 XLM spread. No agent-account float. |

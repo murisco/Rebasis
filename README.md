@@ -4,7 +4,7 @@
 
 _Renamed Rebasis on 2026-12-26. Repo and live domain keep their original names for now._
 
-🌐 **Live:** https://lossbook-production.up.railway.app · 📦 **Repo:** https://github.com/murisco/Lossbook · ⛓️ **Stellar testnet** · Built for **Stellar Hacks: Full Orbit** (Dec 2026)
+🌐 **Live:** https://rebasis-production.up.railway.app · 📦 **Repo:** https://github.com/murisco/Lossbook · ⛓️ **Stellar testnet** · Built for **Stellar Hacks: Full Orbit** (Dec 2026)
 
 You sign one capped permission. Every 30 minutes Rebasis compares what you paid for each purchase lot (FIFO) with today's price. When a coin is down far enough that booking the loss beats the swap cost, the agent swaps it to USDC and straight back, records the realised loss and new cost basis, and publishes the proof. Not tax advice.
 
@@ -12,7 +12,7 @@ You sign one capped permission. Every 30 minutes Rebasis compares what you paid 
 
 | Item | Value |
 |---|---|
-| Agent proof (live) | **157 checks, 4 harvests, $220 losses booked, 0 missed** as of 2026-12-26 12:04 WAT — verify at [`/api/state`](https://lossbook-production.up.railway.app/api/state); refresh at submission |
+| Agent proof (live) | **157 checks, 4 harvests, $220 losses booked, 0 missed** as of 2026-12-26 12:04 WAT — verify at [`/api/state`](https://rebasis-production.up.railway.app/api/state); refresh at submission |
 | Soroban vault v3 (testnet, current) | [`CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5`](https://stellar.expert/explorer/testnet/contract/CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5) — deployed 2026-12-26, WASM `1030c827…2dedf`; **per-depositor ledger + withdraw your own deposit anytime + **harvest swaps directly from the vault** via Soroswap router, atomically** |
 | Direct vault swap | Direct-from-vault proof (2026-12-26): vault `CDBDXILP…MPNVH5` sold 10 XLM → 1.1548714 USDC → 9.9400911 XLM back in ONE transaction [`bc484ddc…`](https://stellar.expert/explorer/testnet/tx/bc484ddcd8b13c7ce89d20a40d4ccedcd8268ab59ab3a911a20124397b200572); vault balance 100 → 99.9400911 XLM, depositor credit dropped only by the 0.0599089 XLM spread. No agent-account float. |
 | Vault v1 (historical) | [`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF) — 2026-12-23, owner-only withdraw flaw found in user testing, emptied in migration (see below) |
@@ -22,12 +22,12 @@ You sign one capped permission. Every 30 minutes Rebasis compares what you paid 
 | Live Soroswap round-trip | 10 XLM → 1.1290183 USDC ([sell](https://stellar.expert/explorer/testnet/tx/09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672)) → 9.9400916 XLM ([rebuy](https://stellar.expert/explorer/testnet/tx/dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d)), both SUCCESS |
 | First unattended harvest | 2026-12-23 14:45 UTC, agent alone: capped 10 XLM slice sold ([tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)), 9.9400907 XLM rebought ([tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)); $40 loss booked, position kept |
 | Phone-proven wallet flow | 2026-12-26 inside Varial app browser: Connect Wallet → WalletConnect → deposit **10 test XLM SUCCESS** (tx `96fd6a306bb7…`) |
-| Tax CSV | Downloadable live: [`/api/tax.csv`](https://lossbook-production.up.railway.app/api/tax.csv) |
+| Tax CSV | Downloadable live: [`/api/tax.csv`](https://rebasis-production.up.railway.app/api/tax.csv) |
 | Tests | Agent/dashboard **60/60** (`npm test`) · Contract **7/7** (`cargo test`) |
 
 ## Try it in 2 minutes (no real money)
 
-1. Open https://lossbook-production.up.railway.app — try the **no-wallet simulator** first.
+1. Open https://rebasis-production.up.railway.app — try the **no-wallet simulator** first.
 2. Install **Varial Wallet** (formerly Freighter), switch to **Testnet**.
 3. Tap **Connect Wallet → WalletConnect → Open wallet app**, approve. Green TESTNET badge appears.
 4. Tap **Fund with test XLM (Friendbot)** for free test funds.
