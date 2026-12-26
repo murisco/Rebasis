@@ -23,7 +23,7 @@ test("1000 XLM lot swaps only capped 10 XLM slice", () => {
   const p = planLiveSwap({ ...base, settings: on });
   assert.equal(p.action, "live");
   assert.equal(p.swapAmountXlm, 10);
-  assert.match(p.reason, /10 XLM of the 1000 XLM purchase/);
+  assert.match(p.reason, /10 XLM slice/); assert.match(p.reason, /only this slice is booked/);
 });
 
 test("enabled but missing key/secret = fail-closed skip, not simulated booking", () => {

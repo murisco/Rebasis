@@ -27,6 +27,7 @@ import { checkDueUserVaults, publicRegistration, upsertRegistration, verifyVault
 import { saveState } from "../agent/src/store.ts";
 import { validateAddress, validateContractId } from "./wallet.ts";
 import { LOGO_ETAG, LOGO_WEBP_BASE64 } from "./logo.ts";
+import { proofSummary } from "../agent/src/proof.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const logoWebp = Buffer.from(LOGO_WEBP_BASE64, "base64");
@@ -48,9 +49,44 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   }
 }
 
-function sendJson(res: import("node:http").ServerResponse, status: number, body: unknown) {
-  res.writeHead(status, { "content-type": "application/json" });
+const SECURITY_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-frame-options": "DENY",
+  "content-security-policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()",
+  "cross-origin-opener-policy": "same-origin-allow-popups",
+} as const;
+
+function sendJson(res: import("node:http").ServerResponse, status: number, body: unknown, extra: Record<string, string> = {}) {
+  res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store", ...SECURITY_HEADERS, ...extra });
   res.end(JSON.stringify(body));
+}
+
+// --- Rate limiting (in-memory, per IP; single Railway instance) ---
+const rateBuckets = new Map<string, number[]>();
+function clientIp(req: IncomingMessage): string {
+  const fwd = req.headers["x-forwarded-for"];
+  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(",")[0]?.trim();
+  return first || req.socket.remoteAddress || "unknown";
+}
+/** Returns retry-after seconds when limited, else null. */
+function rateLimited(req: IncomingMessage, bucket: string, limit: number, windowMs: number): number | null {
+  const key = `${bucket}:${clientIp(req)}`;
+  const now = Date.now();
+  const hits = (rateBuckets.get(key) ?? []).filter((ts) => now - ts < windowMs);
+  if (hits.length >= limit) {
+    rateBuckets.set(key, hits);
+    return Math.max(1, Math.ceil((windowMs - (now - hits[0])) / 1000));
+  }
+  hits.push(now);
+  rateBuckets.set(key, hits);
+  if (rateBuckets.size > 5000) rateBuckets.clear(); // bound memory under abuse
+  return null;
+}
+function tooMany(res: import("node:http").ServerResponse, retryAfter: number, what: string) {
+  sendJson(res, 429, { error: `Too many ${what} requests. Wait ${retryAfter}s and try again.`, retryAfterSeconds: retryAfter },
+    { "retry-after": String(retryAfter) });
 }
 
 const server = createServer(async (req, res) => {
@@ -63,7 +99,7 @@ const server = createServer(async (req, res) => {
         "content-length": logoWebp.length,
         "cache-control": "public, max-age=31536000, immutable",
         etag: LOGO_ETAG,
-        "x-content-type-options": "nosniff",
+        ...SECURITY_HEADERS,
       };
       if (req.headers["if-none-match"] === LOGO_ETAG) {
         res.writeHead(304, headers);
@@ -83,15 +119,9 @@ const server = createServer(async (req, res) => {
         source: "demo price (disclosed)",
         fetchedAt: new Date().toISOString(),
       };
-      const harvests = state.runs.filter((r) => r.decision.action === "harvest");
-      const proof = {
-        runs: state.runs.length,
-        harvests: harvests.length,
-        lossesBookedUsd: harvests.reduce((a, r) => a + r.decision.realisedLossUsd, 0),
-        missedRuns: state.missedRuns ?? 0,
-        lastRunAt: state.lastRunAt ?? null,
-        anchoredRuns: state.runs.filter((r) => r.proofTxHash).length,
-      };
+      // Modelled full-lot vs actual swapped-slice, simulated/live/anchored
+      // counts separated (see agent/src/proof.ts).
+      const proof = proofSummary(state.runs, state.missedRuns ?? 0, state.lastRunAt ?? null);
       const settings = liveSwapSettings();
       const today = new Date().toISOString().slice(0, 10);
       const liveToday = state.runs.filter((r) => r.startedAt.slice(0, 10) === today && r.decision.action === "harvest" && r.swap?.mode === "live-testnet").length;
@@ -113,16 +143,16 @@ const server = createServer(async (req, res) => {
         "content-disposition": 'attachment; filename="rebasis-tax-export.csv"',
         "content-length": Buffer.byteLength(csv),
         "cache-control": "no-store",
-        "x-content-type-options": "nosniff",
+        ...SECURITY_HEADERS,
       });
       res.end(csv);
       return;
     }
-    if (url.pathname === "/api/demo/run" && req.method === "POST") {
-      process.env.REBASIS_DEMO_PRICE_USD = process.env.REBASIS_DEMO_PRICE_USD ?? "0.30";
-      const { runOnce } = await import("../agent/src/run-once.ts");
-      const record = await runOnce("demo");
-      sendJson(res, 200, record);
+    if (url.pathname === "/api/demo/run") {
+      // Removed (audit fix): an unauthenticated demo trigger must never run
+      // the real agent, live-swap, or poison the demo price env. The demo
+      // is simulator-only via GET /api/simulate.
+      sendJson(res, 410, { error: "Demo run endpoint removed. Use the no-wallet simulator (GET /api/simulate) — it sends nothing on-chain." });
       return;
     }
     if (url.pathname === "/api/config") {
@@ -151,6 +181,11 @@ const server = createServer(async (req, res) => {
       sendJson(res, 200, await readHoldings(url.searchParams.get("address")));
       return;
     }
+    // Vault build/submit endpoints: rate-limited as a group.
+    if (req.method === "POST" && /^\/api\/(vault\/|deposit\/|withdraw\/)/.test(url.pathname)) {
+      const retry = rateLimited(req, "vault-build", 30, 60_000);
+      if (retry) { tooMany(res, retry, "vault"); return; }
+    }
     // --- Wallet (Varial Wallet, formerly Freighter; testnet only) ---
     if (url.pathname === "/freighter-api.js") {
       // Official @stellar/freighter-api bundle, served same-origin so the
@@ -162,11 +197,14 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, {
         "content-type": "text/javascript; charset=utf-8",
         "cache-control": "public, max-age=86400",
+        ...SECURITY_HEADERS,
       });
       res.end(js);
       return;
     }
     if (url.pathname === "/api/vault" && req.method === "GET") {
+      const retry = rateLimited(req, "vault", 60, 60_000);
+      if (retry) { tooMany(res, retry, "vault"); return; }
       sendJson(res, 200, await readVault(url.searchParams.get("contractId") ?? undefined, url.searchParams.get("address") ?? undefined));
       return;
     }
@@ -186,6 +224,8 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (url.pathname === "/api/friendbot" && req.method === "POST") {
+      const retry = rateLimited(req, "friendbot", 5, 10 * 60_000);
+      if (retry) { tooMany(res, retry, "Friendbot funding"); return; }
       const body = await readJsonBody(req);
       sendJson(res, 200, await fundWithFriendbot(body.address));
       return;
@@ -207,6 +247,8 @@ const server = createServer(async (req, res) => {
     }
 
     if (url.pathname === "/api/user-vault/register" && req.method === "POST") {
+      const retry = rateLimited(req, "register", 10, 10 * 60_000);
+      if (retry) { tooMany(res, retry, "registration"); return; }
       const body = await readJsonBody(req);
       const owner = validateAddress(body.address);
       const contractId = body.contractId ? validateContractId(body.contractId) : VAULT_CONTRACT_ID;
@@ -222,9 +264,15 @@ const server = createServer(async (req, res) => {
       const problem = verifyVault(probe, vault);
       if (problem) { sendJson(res, 400, { error: problem, vault }); return; }
       const state = await loadState();
-      const reg = upsertRegistration(state, { owner, contractId, shared: contractId === VAULT_CONTRACT_ID,
-        country: String(body.country ?? "OTHER"),
-        lot: { id: `user-lot-${Date.now()}`, asset: "XLM", amount, costPerUnitUsd: cost, acquiredAt: date } });
+      let reg;
+      try {
+        reg = upsertRegistration(state, { owner, contractId, shared: contractId === VAULT_CONTRACT_ID,
+          country: String(body.country ?? "OTHER"),
+          lot: { id: `user-lot-${Date.now()}`, asset: "XLM", amount, costPerUnitUsd: cost, acquiredAt: date } });
+      } catch (e) {
+        // Owner/country overwrite guard: existing registration is untouched.
+        sendJson(res, 409, { error: (e as Error).message }); return;
+      }
       await saveState(state);
       sendJson(res, 200, { ok: true, registration: publicRegistration(reg), vault });
       return;
@@ -238,12 +286,24 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (url.pathname === "/api/user-vault/check" && req.method === "POST") {
+      const retry = rateLimited(req, "check", 10, 10 * 60_000);
+      if (retry) { tooMany(res, retry, "vault check"); return; }
       const body = await readJsonBody(req);
       const owner = validateAddress(body.address);
       const contractId = body.contractId ? validateContractId(body.contractId) : VAULT_CONTRACT_ID;
       const state0 = await loadState();
       const reg0 = state0.userVaults.find((r) => r.owner === owner && r.contractId === contractId);
       if (!reg0) { sendJson(res, 404, { error: "Vault not registered yet. Deposit and add a purchase lot first." }); return; }
+      // Manual-check cooldown: the scheduler already checks every 30 min;
+      // tapping Check repeatedly cannot force extra harvest attempts.
+      const CHECK_COOLDOWN_MS = 60_000;
+      const lastCheckMs = reg0.lastCheckAt ? Date.parse(reg0.lastCheckAt) : 0;
+      if (lastCheckMs && Date.now() - lastCheckMs < CHECK_COOLDOWN_MS) {
+        const wait = Math.ceil((CHECK_COOLDOWN_MS - (Date.now() - lastCheckMs)) / 1000);
+        sendJson(res, 429, { error: `Vault was just checked. Wait ${wait}s before checking again — the agent also checks every 30 minutes.`, retryAfterSeconds: wait },
+          { "retry-after": String(wait) });
+        return;
+      }
       const runs = await checkDueUserVaults({ readVault: (cid, o) => readVault(cid, o) }, reg0.id);
       const state = await loadState();
       const reg = state.userVaults.find((r) => r.id === reg0.id);
@@ -251,9 +311,14 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (url.pathname.startsWith("/api/")) { sendJson(res, 404, { error: "Unknown API route." }); return; }
+    if (url.pathname !== "/" && url.pathname !== "/index.html") {
+      res.writeHead(404, { "content-type": "text/plain; charset=utf-8", ...SECURITY_HEADERS });
+      res.end("Not found. Rebasis lives at /");
+      return;
+    }
     const html = await readFile(join(here, "index.html"), "utf8");
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    res.end(html);
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", ...SECURITY_HEADERS });
+    res.end(req.method === "HEAD" ? undefined : html);
   } catch (err) {
     const status = err instanceof WalletError ? err.status : 500;
     sendJson(res, status, { error: (err as Error).message });

@@ -31,21 +31,30 @@ export function upsertRegistration(state: BookState, input: {
   owner: string; contractId: string; shared: boolean; country: string; lot: Lot; now?: Date;
 }): UserVaultRegistration {
   const now = (input.now ?? new Date()).toISOString();
+  // Registration overwrite guard: a personal (non-shared) vault already
+  // registered to a different owner cannot be re-registered by someone else,
+  // and an existing registration's country/shared flag cannot be silently
+  // overwritten by an unauthenticated re-save.
+  const clash = state.userVaults.find((r) => r.contractId === input.contractId && r.owner !== input.owner && !r.shared && !input.shared);
+  if (clash) throw new Error("This vault is already registered to a different owner, so the registration was not changed.");
   let reg = state.userVaults.find((r) => r.owner === input.owner && r.contractId === input.contractId);
+  if (reg && countryMode(input.country).code !== reg.country) {
+    throw new Error(`This vault is already registered under ${reg.country}; country was not overwritten. Re-registering cannot change the tax country mode.`);
+  }
   if (!reg) {
     reg = { id: registrationId(input.owner, input.contractId), owner: input.owner, contractId: input.contractId,
       shared: input.shared, country: countryMode(input.country).code, lots: [], harvestedKeys: [], scheduledRebuys: [],
       createdAt: now, updatedAt: now, lastCheckAt: null, nextCheckAt: now, lastResult: null, lastRunId: null };
     state.userVaults.push(reg);
   }
-  reg.country = countryMode(input.country).code; reg.shared = input.shared; reg.updatedAt = now;
+  reg.updatedAt = now; // country/shared are set at first registration only
   const fp = `${input.lot.amount}|${input.lot.costPerUnitUsd}|${input.lot.acquiredAt}`;
   reg.seenLots ??= reg.lots.map((l) => `${l.amount}|${l.costPerUnitUsd}|${l.acquiredAt}`);
-  // A lot already harvested must not be re-added by tapping Save again.
-  const alreadyHarvested = state.runs.some((r) => r.scope?.registrationId === reg.id && r.decision.action === "harvest" &&
-    r.decision.lotsConsumed.some((c) => c.costPerUnitUsd === input.lot.costPerUnitUsd &&
-      input.lot.acquiredAt.slice(0, 10) <= r.startedAt.slice(0, 10)));
-  if (!reg.seenLots.includes(fp) && !alreadyHarvested) { reg.lots.push(input.lot); reg.seenLots.push(fp); }
+  // Re-saving the same lot (same amount/cost/date fingerprint) must not
+  // re-add it — that was the disclosed repeat-harvest incident. A genuinely
+  // different lot can still be added; the un-harvested remainder of a
+  // partially harvested lot stays in reg.lots at its old basis.
+  if (!reg.seenLots.includes(fp)) { reg.lots.push(input.lot); reg.seenLots.push(fp); }
   if (!reg.nextCheckAt) reg.nextCheckAt = now;
   return reg;
 }
@@ -101,25 +110,19 @@ export async function checkUserVault(state: BookState, reg: UserVaultRegistratio
       due.note = `Scheduled buyback not settled yet, pending USDC stays in your vault: ${(e as Error).message}`;
     }
   }
-  // Purge residual fragments of already-harvested lots (e.g. a re-registered
-  // duplicate partially consumed because the deposit shrank by swap spread).
-  // Their basis was already reset by the harvest; they must never harvest again.
-  const harvestedRuns = state.runs.filter((r) => r.scope?.registrationId === reg.id && r.decision.action === "harvest");
-  if (harvestedRuns.length) {
-    reg.lots = reg.lots.filter((lot) => lot.id.startsWith("lot-rebuy-") || !harvestedRuns.some((r) =>
-      r.decision.lotsConsumed.some((c) => c.costPerUnitUsd === lot.costPerUnitUsd &&
-        lot.acquiredAt.slice(0, 10) <= r.startedAt.slice(0, 10))));
-  }
+  // Slice accounting: the un-harvested remainder of a lot legitimately
+  // stays at its old basis and may harvest as a new slice on a later day
+  // (daily cap + same-day idempotency guard apply). It is NOT purged.
   const price = deps.price ? await deps.price() : await fetchPrice("XLM");
   const vault = await deps.readVault(reg.contractId, reg.owner);
   const problem = verifyVault(reg, vault, deps.agentPublic);
   const deposit = Number(vault.yourDepositXlm ?? 0);
   const policy: Policy = {
     country: reg.country, asset: "XLM",
-    // Book cap is the vault policy cap only. Capping by current deposit left a
-    // residual fragment at old basis after swap spread shrank the deposit,
-    // which then harvested again on the next check. Swap slice stays capped.
-    maxPerHarvest: Math.max(0, Number(vault.policy?.maxPerHarvestXlm ?? 100)),
+    // Slice accounting (audit fix): book ONLY the slice that will swap =
+    // min(on-chain vault cap (100), agent swap cap (max 10), your deposit).
+    // Remainder keeps old basis; slice rebuy gets new basis.
+    maxPerHarvest: Math.max(0, Math.min(Number(vault.policy?.maxPerHarvestXlm ?? 100), liveSwapSettings().maxSwapXlm, deposit || Number(vault.policy?.maxPerHarvestXlm ?? 100))),
     thresholdBps: vault.policy?.thresholdBps ?? 1000,
     expiry: vault.policy ? new Date(vault.policy.expiry * 1000).toISOString() : now.toISOString(),
     paused: vault.paused, taxRateBps: 1800, estCostBps: 60,
@@ -128,17 +131,17 @@ export async function checkUserVault(state: BookState, reg: UserVaultRegistratio
     ? { ...evaluateHarvest([], policy, price, now), reason: problem }
     : evaluateHarvest(reg.lots, policy, price, now);
   const key = decision.action === "harvest"
-    ? createHash("sha256").update(reg.id + "|" + price.priceUsd + "|" + decision.lotsConsumed.map((c) => `${c.costPerUnitUsd}:${(c.acquiredAt ?? "").slice(0, 10)}`).sort().join("|")).digest("hex").slice(0, 32)
+    ? createHash("sha256").update(reg.id + "|" + now.toISOString().slice(0, 10) + "|" + decision.lotsConsumed.map((c) => `${c.lotId}:${c.amount}:${c.costPerUnitUsd}`).sort().join("|")).digest("hex").slice(0, 32)
     : null;
   let swap: RunRecord["swap"] = null;
   let proofTxHash: string | null = null;
   if (decision.action === "harvest" && key && reg.harvestedKeys.includes(key)) {
-    decision = { ...decision, action: "skip", reason: "This purchase was already harvested in your vault, so it was not booked twice.", newLot: null };
+    decision = { ...decision, action: "skip", reason: "This slice was already harvested in your vault today, so it was not booked twice. The remaining lot keeps its old basis for a later day.", newLot: null };
   } else if (decision.action === "harvest") {
     if (deps.swap) {
       try {
-        const r = await deps.swap(Math.min(decision.amount, liveSwapSettings().maxSwapXlm), decision.rebuyMode === "delayed-31d");
-        swap = { ...r, swapAmountXlm: Math.min(decision.amount, liveSwapSettings().maxSwapXlm) };
+        const r = await deps.swap(decision.amount, decision.rebuyMode === "delayed-31d");
+        swap = { ...r, swapAmountXlm: r.mode === "live-testnet" ? decision.amount : 0 };
       } catch (e) {
         decision = { ...decision, action: "skip", reason: `Harvest aborted, loss NOT booked: swap failed — ${(e as Error).message}`, newLot: null };
       }
@@ -148,7 +151,7 @@ export async function checkUserVault(state: BookState, reg: UserVaultRegistratio
       const liveToday = state.runs.filter((r) => r.startedAt.slice(0, 10) === today && r.decision.action === "harvest" && r.swap?.mode === "live-testnet").length;
       const swapAmount = Math.min(decision.amount, settings.maxSwapXlm, deposit);
       if (!settings.enabled) {
-        swap = { mode: "simulated", sellTxHash: null, rebuyTxHash: null, note: "Simulated swap (disclosed, live swaps off)." };
+        swap = { mode: "simulated", sellTxHash: null, rebuyTxHash: null, swapAmountXlm: 0, note: `Simulated swap (disclosed, live swaps off): modelled ${decision.amount} XLM slice only, nothing sent.` };
       } else if (!process.env.REBASIS_AGENT_SECRET || swapAmount < 0.1 || liveToday >= settings.dailyCap) {
         decision = { ...decision, action: "skip", newLot: null,
           reason: liveToday >= settings.dailyCap
@@ -158,16 +161,14 @@ export async function checkUserVault(state: BookState, reg: UserVaultRegistratio
         // Preferred: swap directly from the user's vault (v3, atomic).
         try {
           const vaultSwap = deps.vaultSwap ?? ((a) => executeVaultHarvestSwap(a));
-          const scale = decision.amount > 0 ? swapAmount / decision.amount : 1;
           const r = await vaultSwap({ contractId: reg.contractId, depositor: reg.owner, amountXlm: swapAmount,
             sellOnly: decision.rebuyMode === "delayed-31d",
-            bookedLossUsd: decision.realisedLossUsd * scale, priceUsd: price.priceUsd, lotRef: key ?? "userlot" });
+            bookedLossUsd: decision.realisedLossUsd, priceUsd: price.priceUsd, lotRef: key ?? "userlot" });
           proofTxHash = r.txHash;
-          if (decision.rebuyMode === "delayed-31d") decision = { ...decision, proceedsUsd: r.proceedsUsdc };
           swap = { mode: "live-testnet", sellTxHash: r.txHash,
             rebuyTxHash: decision.rebuyMode === "delayed-31d" ? null : r.txHash,
-            swapAmountXlm: swapAmount,
-            note: `Live swap capped at ${swapAmount} XLM (maximum ${settings.maxSwapXlm} XLM per swap, ${liveToday + 1}/${settings.dailyCap} today). ${r.note} Proceeds ${r.proceedsUsdc} USDC${r.xlmReturned ? `, ${r.xlmReturned} XLM back` : ""}, receipt #${r.receiptId} on your vault, one transaction.` };
+            swapAmountXlm: swapAmount, actualProceedsUsdc: r.proceedsUsdc, xlmReturned: r.xlmReturned,
+            note: `Live swap of the ${swapAmount} XLM slice (on-chain vault cap 100 XLM, agent cap ${settings.maxSwapXlm} XLM per swap, ${liveToday + 1}/${settings.dailyCap} today); only this slice is booked. ${r.note} Proceeds ${r.proceedsUsdc} USDC${r.xlmReturned ? `, ${r.xlmReturned} XLM back` : ""}, receipt #${r.receiptId} on your vault, one transaction.` };
         } catch (e) {
           const msg = (e as Error).message;
           if (!/harvest_swap|SwapNotConfigured|not.*function|Missing/i.test(msg)) {
@@ -183,7 +184,7 @@ export async function checkUserVault(state: BookState, reg: UserVaultRegistratio
               const r = decision.rebuyMode === "delayed-31d"
                 ? await executeSwapLeg(cfg, { leg: "sell-only", amountUnits: plan.swapAmountXlm })
                 : await executeHarvestSwap(cfg, { amountUnits: plan.swapAmountXlm });
-              swap = { mode: r.mode, sellTxHash: r.sellTxHash, rebuyTxHash: r.rebuyTxHash, swapAmountXlm: plan.swapAmountXlm,
+              swap = { mode: r.mode, sellTxHash: r.sellTxHash, rebuyTxHash: r.rebuyTxHash, swapAmountXlm: plan.swapAmountXlm, actualProceedsUsdc: r.proceedsUnits ?? undefined,
                 note: `This vault predates direct vault swaps, so the capped agent-account fallback ran; receipt is recorded on your vault. Create a fresh vault for direct-from-vault swaps. ${r.note}` };
             } catch (e2) {
               decision = { ...decision, action: "skip", reason: `Harvest aborted, loss NOT booked: swap failed — ${(e2 as Error).message}`, newLot: null };
@@ -213,7 +214,7 @@ export async function checkUserVault(state: BookState, reg: UserVaultRegistratio
     reg.harvestedKeys.push(key);
     if (decision.rebuyMode === "delayed-31d" && decision.scheduledRebuyAt) {
       reg.scheduledRebuys.push({ id: key, createdAt: record.startedAt, dueAt: decision.scheduledRebuyAt, asset: "XLM",
-        amountXlm: decision.amount, proceedsUsdc: decision.proceedsUsd, country: reg.country, status: "scheduled",
+        amountXlm: decision.amount, proceedsUsdc: swap?.actualProceedsUsdc ?? decision.proceedsUsd, country: reg.country, status: "scheduled",
         note: "31-day mode: buyback scheduled; position in USDC until due." });
       state.scheduledRebuys.push(reg.scheduledRebuys.at(-1)!);
     }

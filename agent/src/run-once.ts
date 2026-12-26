@@ -10,14 +10,16 @@ import { loadState, saveState, taxCsvPath } from "./store.ts";
 import type { HarvestDecision, RunRecord } from "./types.ts";
 
 /**
- * Idempotency key for a harvest: the exact FIFO lots + amounts + cost basis.
- * The same lots can never be harvested twice, even if the scheduler retries,
- * two ticks overlap, or the process restarts mid-run. A rebuy creates a new
- * lot id, so a genuinely new harvest later gets a different key.
+ * Idempotency key for one harvested SLICE: UTC day + exact FIFO lots +
+ * slice amounts + cost basis. The same slice cannot be booked twice in a
+ * day (scheduler retry / overlap / restart). The un-harvested remainder of
+ * a lot keeps its old basis and may harvest as a new slice on a later day,
+ * subject to the daily cap — so this is deliberately NOT "a purchase can
+ * never be harvested twice" (see the disclosed repeat incident in README).
  */
-export function harvestKey(decision: HarvestDecision): string | null {
+export function harvestKey(decision: HarvestDecision, now: Date = new Date()): string | null {
   if (decision.action !== "harvest") return null;
-  const canonical = decision.lotsConsumed
+  const canonical = now.toISOString().slice(0, 10) + "|" + decision.lotsConsumed
     .map((c) => `${c.lotId}:${c.amount}:${c.costPerUnitUsd}`)
     .sort()
     .join("|");
@@ -50,15 +52,20 @@ export async function runOnce(mode: "demo" | "live-testnet" | "live-mainnet"): P
       due.note = `Scheduled buyback failed, position still in USDC: ${(err as Error).message}`;
     }
   }
-  let decision = evaluateHarvest(state.lots, state.policy, price);
-  const key = harvestKey(decision);
+  // Slice accounting (audit fix): decide/book ONLY the slice that will
+  // actually swap — min(policy cap, agent swap cap, max 10 XLM). The rest
+  // of the lot keeps its old basis; only the slice gets a rebuy lot.
+  const sliceSettings = liveSwapSettings();
+  const slicePolicy = { ...state.policy, maxPerHarvest: Math.min(state.policy.maxPerHarvest, sliceSettings.maxSwapXlm) };
+  let decision = evaluateHarvest(state.lots, slicePolicy, price);
+  let key = harvestKey(decision);
   let swap: RunRecord["swap"] = null;
 
   if (decision.action === "harvest" && key && state.harvestedKeys.includes(key)) {
     decision = {
       ...decision,
       action: "skip",
-      reason: "This purchase was already harvested, so it was not booked twice.",
+      reason: "This slice was already harvested today, so it was not booked twice. The remaining lot keeps its old basis for a later day.",
       newLot: null,
     };
   } else if (decision.action === "harvest") {
@@ -79,20 +86,28 @@ export async function runOnce(mode: "demo" | "live-testnet" | "live-mainnet"): P
       // Fail-closed: enabled but cannot safely swap -> book nothing.
       decision = { ...decision, action: "skip", reason: plan.reason, newLot: null };
     } else if (plan.action === "live") {
-      try {
+      if (plan.swapAmountXlm < decision.amount - 1e-12) {
+        // Balance/reserve caps the swap below the slice: re-decide on the
+        // exact amount that will swap, never book the un-swapped part.
+        decision = evaluateHarvest(state.lots, { ...slicePolicy, maxPerHarvest: plan.swapAmountXlm }, price);
+        key = harvestKey(decision);
+      }
+      if (decision.action !== "harvest") {
+        // Re-sliced decision no longer clears the gates: book nothing.
+      } else try {
         // Direct from the shared vault (v3) when configured; the seeded
         // lots belong to the vault owner depositor.
         const vaultId = process.env.REBASIS_VAULT_CONTRACT_ID;
         const owner = process.env.REBASIS_VAULT_OWNER ?? "GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP";
         if (vaultId && process.env.REBASIS_DIRECT_VAULT_SWAP !== "0") {
-          const scale = decision.amount > 0 ? plan.swapAmountXlm / decision.amount : 1;
           const r = await executeVaultHarvestSwap({ contractId: vaultId, depositor: owner,
             amountXlm: plan.swapAmountXlm, sellOnly: decision.rebuyMode === "delayed-31d",
-            bookedLossUsd: decision.realisedLossUsd * scale, priceUsd: price.priceUsd,
+            bookedLossUsd: decision.realisedLossUsd, priceUsd: price.priceUsd,
             lotRef: key ?? "seeded" });
           swap = { mode: "live-testnet", sellTxHash: r.txHash,
             rebuyTxHash: decision.rebuyMode === "delayed-31d" ? null : r.txHash,
-            swapAmountXlm: plan.swapAmountXlm, note: `${plan.reason} ${r.note}` };
+            swapAmountXlm: plan.swapAmountXlm, actualProceedsUsdc: r.proceedsUsdc, xlmReturned: r.xlmReturned,
+            note: `${plan.reason} ${r.note} Proceeds ${r.proceedsUsdc} USDC.` };
         } else {
           const result = decision.rebuyMode === "delayed-31d"
             ? await executeSwapLeg(cfg, { leg: "sell-only", amountUnits: plan.swapAmountXlm })
@@ -102,6 +117,7 @@ export async function runOnce(mode: "demo" | "live-testnet" | "live-mainnet"): P
             sellTxHash: result.sellTxHash,
             rebuyTxHash: result.rebuyTxHash,
             swapAmountXlm: plan.swapAmountXlm,
+            actualProceedsUsdc: result.proceedsUnits ?? undefined,
             note: `${plan.reason} ${result.note}`,
           };
         }
@@ -118,7 +134,8 @@ export async function runOnce(mode: "demo" | "live-testnet" | "live-mainnet"): P
         mode: "simulated",
         sellTxHash: null,
         rebuyTxHash: null,
-        note: "Simulated swap (disclosed). Live testnet swaps are capped when enabled.",
+        swapAmountXlm: 0,
+        note: `Simulated swap (disclosed): modelled ${decision.amount} XLM slice only, nothing sent on-chain.`,
       };
     }
   }
@@ -157,7 +174,7 @@ export async function runOnce(mode: "demo" | "live-testnet" | "live-mainnet"): P
       dueAt: decision.scheduledRebuyAt,
       asset: decision.asset,
       amountXlm: decision.amount,
-      proceedsUsdc: decision.proceedsUsd,
+      proceedsUsdc: swap?.actualProceedsUsdc ?? decision.proceedsUsd,
       country: decision.country ?? "OTHER",
       status: "scheduled",
       rebuyTxHash: null,

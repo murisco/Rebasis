@@ -52,7 +52,7 @@ test("premium hero + selected logo B (loop R)", async () => {
   assert.equal((html.match(/<img class="logo-mark" src="\/logo\.webp"/g) ?? []).length, 2);
   assert.match(html, /<link rel="icon" type="image\/webp"[^>]*href="\/logo\.webp" \/>/);
   assert.match(html, /<link rel="apple-touch-icon" href="\/logo\.webp" \/>/);
-  assert.match(html, /property="og:image" content="\/logo\.webp"/);
+  assert.match(html, /property="og:image" content="https:\/\/rebasis-production\.up\.railway\.app\/logo\.webp"/); assert.match(html, /name="theme-color"/);
   assert.ok(!html.includes("rbGrad"), "old inline SVG logo mark removed");
   const { LOGO_ETAG, LOGO_WEBP_BASE64 } = await import("../../dashboard/logo.ts");
   const logo = Buffer.from(LOGO_WEBP_BASE64, "base64");

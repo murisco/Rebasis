@@ -5,10 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Rebasis — Books your crypto losses for tax. You keep the coin.</title>
 <meta name="description" content="Rebasis is a Stellar agent with one capped Soroban vault permission. Every 30 minutes it checks FIFO purchase lots and books losses worth booking — swap out, straight back, proof published." />
+<meta name="theme-color" content="#050b14" />
+<link rel="canonical" href="https://rebasis-production.up.railway.app/" />
 <meta property="og:title" content="Rebasis on Stellar" />
 <meta property="og:description" content="Books your crypto losses for tax. You keep the coin." />
 <meta property="og:type" content="website" />
-<meta property="og:image" content="/logo.webp" />
+<meta property="og:url" content="https://rebasis-production.up.railway.app/" />
+<meta property="og:image" content="https://rebasis-production.up.railway.app/logo.webp" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Rebasis on Stellar" />
+<meta name="twitter:description" content="Books your crypto losses for tax. You keep the coin." />
+<meta name="twitter:image" content="https://rebasis-production.up.railway.app/logo.webp" />
 <script>(function(){try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}var interacted=false;['pointerdown','touchstart','keydown','wheel'].forEach(function(ev){window.addEventListener(ev,function(){interacted=true;},{passive:true,once:true});});function top(){if(interacted)return;try{if(location.hash)history.replaceState(null,'',location.pathname+location.search);}catch(e){}try{window.scrollTo({top:0,left:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}}window.__rebasisForceTop=top;window.__rebasisInteracted=function(){return interacted;};top();document.addEventListener('DOMContentLoaded',top);window.addEventListener('load',top);window.addEventListener('pageshow',top);[0,50,150,300,600,1000,1800].forEach(function(t){setTimeout(top,t);});if(window.requestAnimationFrame)requestAnimationFrame(function(){top();requestAnimationFrame(top);});})();</script>
 <link rel="icon" type="image/webp" sizes="256x256" href="/logo.webp" />
 <link rel="apple-touch-icon" href="/logo.webp" />
@@ -575,7 +582,7 @@
       <div class="vault-ring" aria-hidden="true"></div><div class="particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div class="orbit" aria-hidden="true"><span class="orbit-dot"></span></div><div class="vault-head"><span class="t">Soroban vault · testnet</span><span class="chip">Capped permission</span></div>
       <div class="vault-amount" id="vaultLosses">$—</div>
-      <div class="vault-sub">losses booked by the agent so far · position kept</div>
+      <div class="vault-sub" id="vaultLossesSub">actual swapped-slice loss so far · position kept</div>
       <div class="flow" aria-hidden="true">
         <div class="node"><b>XLM</b><span>your coin</span></div><span class="arrow">→</span>
         <div class="node"><b>USDC</b><span>loss realised</span></div><span class="arrow">→</span>
@@ -592,7 +599,8 @@
         <div class="bc-labels"><span>Bought $0.42</span><span>Harvest</span><span>New basis $0.26 · coin kept</span></div>
       </div>
       <div class="vault-rows">
-        <div><span>Max per harvest</span><b id="policyMax">—</b></div>
+        <div><span>Agent slice per harvest</span><b id="policyMax">—</b></div>
+        <div><span>On-chain vault cap</span><b>100 XLM / harvest</b></div>
         <div><span>Loss threshold</span><b id="policyThreshold">—</b></div>
         <div><span>Permission expires</span><b id="policyExpiry">—</b></div>
         <div><span>Kill switch</span><b>Owner pause · withdraw your own anytime</b></div>
@@ -771,12 +779,12 @@
   <section id="proof" aria-label="Public proof">
     <div class="sec-head">
       <div><h2>Public proof, updated every run</h2>
-      <p>Every check — harvest or skip — is logged with its price source and reason. Numbers below come straight from the live agent.</p></div>
+      <p>Every check — harvest or skip — is logged with its price source and reason. Historical harvests modelled the full lot while only a capped 10 XLM slice swapped, so modelled and actual swapped-slice losses are shown separately. New harvests book only the slice that swaps.</p></div>
     </div>
     <div class="stats">
       <div class="stat"><div class="label">Agent runs</div><div class="num" id="proofRuns">—</div><div class="sub">checks every 30 minutes</div></div>
-      <div class="stat"><div class="label">Harvests booked</div><div class="num teal" id="proofHarvests">—</div><div class="sub">losses realised, coin kept</div></div>
-      <div class="stat"><div class="label">Losses booked</div><div class="num amber-t" id="proofLosses">—</div><div class="sub">booked under your country mode</div></div>
+      <div class="stat"><div class="label">Harvests</div><div class="num teal" id="proofHarvests">—</div><div class="sub" id="proofHarvestBreakdown">simulated / live / anchored</div></div>
+      <div class="stat"><div class="label">Actual swapped-slice loss</div><div class="num amber-t" id="proofLosses">—</div><div class="sub" id="proofModelled">modelled full-lot total shown separately</div></div>
       <div class="stat"><div class="label">Missed runs</div><div class="num" id="proofMissed">—</div><div class="sub" id="proofAnchored">—</div></div>
       <div class="stat"><div class="label">Last run</div><div class="num" id="proofLast" style="font-size:24px;padding-top:6px">—</div><div class="sub" id="proofLastAbs">waiting for first run</div></div>
     </div>
@@ -823,7 +831,7 @@
   <section id="runs" aria-label="Agent run log">
     <div class="sec-head">
       <div><h2>Agent run log</h2>
-      <p>The agent shows its work in plain English: decision, reason, swap type and proof link for every check. The same purchase can never be harvested twice.</p></div>
+      <p>The agent shows its work in plain English: decision, reason, swap type and proof link for every check. Only the swapped slice (max 10 XLM) is booked on new harvests; the remainder keeps its old basis and may harvest as a new slice on a later day. Re-saving a lot cannot re-add it.</p></div>
     </div>
     <div class="card table-card">
       <div class="run-controls">
@@ -835,7 +843,7 @@
       </div>
       <div class="run-list" id="runsBody"><div class="run-empty">Loading runs…</div></div>
       <button class="run-more" id="runsMore" type="button" hidden>Show more</button>
-      <p class="note">Harvests are collected in the <a href="#tax-report">tax report</a> below, with a CSV download for your records. Live testnet runs link to sell and buyback proof; the swapped amount is capped at 10 XLM even for larger purchases.</p>
+      <p class="note">Harvests are collected in the <a href="#tax-report">tax report</a> below, with a CSV download for your records. Live testnet runs link to sell and buyback proof; the swapped slice is capped at 10 XLM (on-chain vault cap 100 XLM) and only that slice is booked.</p>
     </div>
   </section>
 
@@ -843,13 +851,13 @@
   <section id="tax-report" aria-label="Tax report">
     <div class="sec-head">
       <div><h2>Tax report</h2>
-      <p>Every booked loss in plain English — what you paid, what it sold for, the loss recorded, and the proof. Share or download the CSV for your tax records; Rebasis records, it is not tax advice.</p></div>
+      <p>Every harvest in plain English, with status (simulated vs live), modelled full-lot loss and actual swapped-slice loss separated. Share or download the CSV for your tax records; Rebasis records, it is not tax advice.</p></div>
     </div>
     <div class="tax-totals">
-      <div class="stat"><div class="label">Harvests</div><div class="num teal" id="taxHarvests">—</div><div class="sub">losses booked, coin kept</div></div>
-      <div class="stat"><div class="label">Total loss booked</div><div class="num amber-t" id="taxTotalLoss">—</div><div class="sub">ready for your tax records</div></div>
-      <div class="stat"><div class="label">Total cost basis</div><div class="num" id="taxTotalBasis">—</div><div class="sub">what the purchases cost</div></div>
-      <div class="stat"><div class="label">Total proceeds</div><div class="num" id="taxTotalProceeds">—</div><div class="sub">what they sold for</div></div>
+      <div class="stat"><div class="label">Harvests</div><div class="num teal" id="taxHarvests">—</div><div class="sub" id="taxBreakdown">simulated / live</div></div>
+      <div class="stat"><div class="label">Actual swapped-slice loss</div><div class="num amber-t" id="taxTotalLoss">—</div><div class="sub" id="taxModelled">modelled full-lot total separate</div></div>
+      <div class="stat"><div class="label">Slice cost basis</div><div class="num" id="taxTotalBasis">—</div><div class="sub">cost of slices that actually swapped</div></div>
+      <div class="stat"><div class="label">Slice proceeds (modelled)</div><div class="num" id="taxTotalProceeds">—</div><div class="sub">actual USDC per row/CSV when recorded</div></div>
     </div>
     <div class="card table-card">
       <div class="tax-actions">
@@ -875,7 +883,7 @@
         <div class="kv"><span>Network</span><b>Stellar testnet (Soroban)</b></div>
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
-        <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
+        <div class="kv"><span>Policy caps</span><b>100 XLM on-chain vault cap · 10 XLM agent slice · ≥10% loss · expiry set</b></div>
         <div class="kv"><span>Tests</span><b>68/68 agent · 7/7 contract</b></div>
       </div>
       <div class="card">
@@ -885,7 +893,9 @@
           <li><span class="what">Create contract</span><a href="https://stellar.expert/explorer/testnet/tx/dbb5f243ead2069738d0314e50fe964da42b5b6ae054fe01cdb31e6685816287" target="_blank" rel="noreferrer">dbb5f243…16287 ↗</a></li>
           <li><span class="what">Initialize capped policy</span><a href="https://stellar.expert/explorer/testnet/tx/3ec1e94155cd9290251ca7da701e3861adda2fbebce2d51e43280c2cc068b210" target="_blank" rel="noreferrer">3ec1e941…8b210 ↗</a></li>
           <li><span class="what">Deposit 100 XLM</span><a href="https://stellar.expert/explorer/testnet/tx/20a9540380f069d3a3deb549eccaf30d793b28fda7a7c0b26502f240499079a0" target="_blank" rel="noreferrer">20a95403…079a0 ↗</a></li>
-          <li><span class="what">Agent harvest receipt</span><a href="https://stellar.expert/explorer/testnet/tx/19e68863e1a058edfeb69ff4966aba1beee03c7a6ecd28b07c78693bd05fcdae" target="_blank" rel="noreferrer">19e68863…fcdae ↗</a></li>
+          <li><span class="what">Agent harvest receipt (v1, historical)</span><a href="https://stellar.expert/explorer/testnet/tx/19e68863e1a058edfeb69ff4966aba1beee03c7a6ecd28b07c78693bd05fcdae" target="_blank" rel="noreferrer">19e68863…fcdae ↗</a></li>
+          <li><span class="what">Direct-from-vault atomic swap (v3)</span><a href="https://stellar.expert/explorer/testnet/tx/bc484ddcd8b13c7ce89d20a40d4ccedcd8268ab59ab3a911a20124397b200572" target="_blank" rel="noreferrer">bc484ddc…0572 ↗</a></li>
+          <li><span class="what">Personal vault harvest (phone, v3)</span><a href="https://stellar.expert/explorer/testnet/tx/af85dfe728df3fb220d52d6a4187b81deaf7f06dbe6407e531cfd36a46459db3" target="_blank" rel="noreferrer">af85dfe7…db3 ↗</a></li>
         </ul>
       </div>
     </div>
@@ -910,7 +920,7 @@
         </ul>
       </div>
     </div>
-    <p class="fine"><strong>Honest status:</strong> demo price and seeded lots are disclosed demo data; live Soroswap testnet swaps are capped (10 XLM/harvest, 4/day, kill switch) and labelled per run; the vault, policy caps and harvest receipt above are real Stellar testnet transactions. Rebasis records and estimates — it is <strong>not tax advice</strong>. Whether a booked loss helps you depends on your jurisdiction and your gains; confirm with a tax professional. Testnet only, no real funds.</p>
+    <p class="fine"><strong>Honest status:</strong> XLM only, Stellar testnet only, no real funds. Demo price and seeded lots are disclosed; the “AI agent” is a deterministic rules engine (FIFO + threshold + benefit-vs-cost), not an LLM making decisions. Live Soroswap testnet swaps are capped (10 XLM agent slice, 100 XLM on-chain vault cap, 4/day, kill switch) and labelled per run. Historical totals modelled the full lot while only the slice swapped — modelled vs actual are separated above and in the CSV; new harvests book only the swapped slice. A repeat-harvest incident on 2026-12-26 (re-saving a lot re-booked it) is disclosed in the README and fixed with dedupe + regression tests. 31-day delayed buyback is modelled/scheduled but not yet proven end-to-end over 31 days. Rebasis records and estimates — <strong>not tax advice</strong>; confirm with a tax professional.</p>
   </footer>
 </main>
 
@@ -1073,13 +1083,29 @@
       .replace(/fail-closed/gi, "safety stop")
       .replace(/kill switch/gi, "pause switch");
   }
+  function isLiveRun(r) { return r.swap && (r.swap.mode === "live-testnet" || r.swap.mode === "live-mainnet"); }
+  function actualSwapXlm(r) {
+    if (!isLiveRun(r)) return 0;
+    return Math.min(Number(r.swap.swapAmountXlm) || 10, Number(r.decision.amount) || 0);
+  }
+  function actualSliceLoss(r) {
+    const amt = Number(r.decision.amount) || 0;
+    return amt > 0 ? (Number(r.decision.realisedLossUsd) || 0) * actualSwapXlm(r) / amt : 0;
+  }
   function plainRunReason(r) {
     const d = r.decision || {};
     if (d.action === "harvest" && d.amount > 0) {
       const delayed = d.rebuyMode === "delayed-31d";
-      return "Booked " + money(d.realisedLossUsd || 0) + " loss on " + Number(d.amount).toLocaleString() + " XLM. " +
+      const head = !isLiveRun(r)
+        ? "Simulated: modelled " + money(d.realisedLossUsd || 0) + " loss on a " + Number(d.amount).toLocaleString() + " XLM slice — nothing swapped on-chain. "
+        : actualSwapXlm(r) < d.amount
+          ? "Historical: " + money(d.realisedLossUsd || 0) + " modelled full-lot loss on " + Number(d.amount).toLocaleString() +
+            " XLM; actual swapped-slice loss " + money(actualSliceLoss(r)) + " on " + actualSwapXlm(r) + " XLM. "
+          : "Booked " + money(actualSliceLoss(r)) + " loss on the " + Number(d.amount).toLocaleString() + " XLM slice that swapped. ";
+      return head +
         "Purchase was down " + pctFromBps(d.lossBps || 0) + " at $" + r.price.priceUsd + " " + plainPriceSource(r.price.source) +
-        "; estimated saving " + money(d.estBenefitUsd || 0) + " beat estimated cost " + money(d.estCostUsd || 0) + ". " +
+        "; estimated saving " + money(d.estBenefitUsd || 0) + " beat estimated cost " + money(d.estCostUsd || 0) +
+        " (18% tax-rate and 0.6% cost assumptions). " +
         (delayed ? "Sold, with buyback scheduled after 31 days." : "Sold and bought straight back, so the coin stayed in place.");
     }
     return plainReasonText(d.reason);
@@ -1130,29 +1156,45 @@
 
   function renderTaxReport() {
     const harvests = allRuns.filter((r) => r.decision.action === "harvest");
-    const sum = (key) => harvests.reduce((a, r) => a + (Number(r.decision[key]) || 0), 0);
+    const live = harvests.filter(isLiveRun);
+    const modelled = harvests.reduce((a, r) => a + (Number(r.decision.realisedLossUsd) || 0), 0);
+    const actual = harvests.reduce((a, r) => a + actualSliceLoss(r), 0);
+    const sliceShare = (r, key) => {
+      const amt = Number(r.decision.amount) || 0;
+      return amt > 0 ? (Number(r.decision[key]) || 0) * actualSwapXlm(r) / amt : 0;
+    };
     $("taxHarvests").textContent = harvests.length.toLocaleString();
-    $("taxTotalLoss").textContent = money(sum("realisedLossUsd"));
-    $("taxTotalBasis").textContent = money(sum("costBasisUsd"));
-    $("taxTotalProceeds").textContent = money(sum("proceedsUsd"));
+    $("taxBreakdown").textContent = (harvests.length - live.length) + " simulated · " + live.length + " live testnet";
+    $("taxTotalLoss").textContent = money(actual);
+    $("taxModelled").textContent = money(modelled) + " modelled full-lot (historical; not all swapped)";
+    $("taxTotalBasis").textContent = money(harvests.reduce((a, r) => a + sliceShare(r, "costBasisUsd"), 0));
+    $("taxTotalProceeds").textContent = money(harvests.reduce((a, r) => a + sliceShare(r, "proceedsUsd"), 0));
     $("taxRows").innerHTML = harvests.length ? harvests.map((r) => {
       const d = r.decision;
+      const status = isLiveRun(r) ? "LIVE TESTNET" : "SIMULATED";
       const proofLinks = [
         r.swap?.sellTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.sellTxHash)}" target="_blank" rel="noreferrer">Sell proof ↗</a>` : "",
         r.swap?.rebuyTxHash ? `<a href="https://stellar.expert/explorer/testnet/tx/${esc(r.swap.rebuyTxHash)}" target="_blank" rel="noreferrer">Buyback proof ↗</a>` : "",
         r.proofExplorerUrl ? `<a href="${esc(r.proofExplorerUrl)}" target="_blank" rel="noreferrer">Vault receipt ↗</a>` : "",
       ].filter(Boolean).join("");
+      const actualProceeds = r.swap?.actualProceedsUsdc;
       return `<article class="tax-card">` +
-        `<div class="tax-head"><span class="badge-decision harvest">● LOSS BOOKED</span>` +
-        `<span class="tax-loss">${money(d.realisedLossUsd || 0)}</span></div>` +
-        `<p class="tax-plain">Sold and bought straight back <strong>${Number(d.amount).toLocaleString()} XLM</strong>: ` +
-        `it cost <strong>${money(d.costBasisUsd || 0)}</strong>, sold for <strong>${money(d.proceedsUsd || 0)}</strong> ` +
-        `(${pctFromBps(d.lossBps || 0)} below cost at $${esc(r.price.priceUsd)} ${esc(plainPriceSource(r.price.source))}), ` +
-        `so a <strong>${money(d.realisedLossUsd || 0)} loss</strong> was recorded and the coin was kept at the new $${esc(r.price.priceUsd)} basis.</p>` +
+        `<div class="tax-head"><span class="badge-decision harvest">● ${status}</span>` +
+        `<span class="tax-loss">${money(actualSliceLoss(r))} actual slice</span></div>` +
+        `<p class="tax-plain">${isLiveRun(r)
+          ? "Sold and bought straight back <strong>" + actualSwapXlm(r) + " XLM</strong> (the swapped slice): " +
+            "slice cost <strong>" + money(sliceShare(r, "costBasisUsd")) + "</strong>, modelled slice proceeds <strong>" + money(sliceShare(r, "proceedsUsd")) + "</strong>" +
+            (actualProceeds ? ", actual proceeds <strong>" + Number(actualProceeds).toFixed(7) + " USDC</strong>" : "") +
+            ", so a <strong>" + money(actualSliceLoss(r)) + " loss</strong> was recorded on that slice and the coin was kept. " +
+            (actualSwapXlm(r) < d.amount
+              ? "Historical record modelled the full " + Number(d.amount).toLocaleString() + " XLM lot (" + money(d.realisedLossUsd || 0) + " modelled) — only the slice above actually swapped; the remainder kept its old basis."
+              : "Booked amount is the swapped slice; any remainder keeps its old basis.")
+          : "Simulated harvest: modelled <strong>" + money(d.realisedLossUsd || 0) + " loss</strong> on a " + Number(d.amount).toLocaleString() +
+            " XLM slice at $" + esc(r.price.priceUsd) + " " + esc(plainPriceSource(r.price.source)) + " — nothing was sent on-chain, so actual swapped-slice loss is $0.00."}</p>` +
         `<div class="tax-meta"><span>${esc(fmtTime(r.startedAt))} UTC</span><span>${esc(r.scope?.label ?? "Demo book")}</span>` +
         (proofLinks ? `<span class="proof-links">${proofLinks}</span>` : `<span>Simulated — no transaction</span>`) +
         `</div></article>`;
-    }).join("") : `<div class="tax-empty">No harvests booked yet — booked losses will appear here.</div>`;
+    }).join("") : `<div class="tax-empty">No harvests yet — harvests will appear here.</div>`;
   }
   // Downloads vanish inside some in-app browsers (Varial iOS), so Share is
   // the phone path: navigator.share with a real File -> Save to Files / Mail /
@@ -1235,17 +1277,23 @@
   primeTaxCsv();
   async function load() {
     const s = await (await fetch("/api/state")).json();
-    const proof = s.proof ?? { runs: s.runs.length, harvests: 0, lossesBookedUsd: 0, missedRuns: 0, anchoredRuns: 0, lastRunAt: null };
+    const proof = s.proof ?? { runs: s.runs.length, harvests: 0, simulatedHarvests: 0, liveHarvests: 0, modelledFullLotLossUsd: 0, actualSwappedSliceLossUsd: 0, missedRuns: 0, anchoredRuns: 0, lastRunAt: null };
 
     window.__lastRunAt = proof.lastRunAt;
     countUp($("proofRuns"), proof.runs, (n) => Math.round(n).toLocaleString());
     countUp($("proofHarvests"), proof.harvests, (n) => Math.round(n).toLocaleString());
-    countUp($("proofLosses"), proof.lossesBookedUsd, money);
-    countUp($("vaultLosses"), proof.lossesBookedUsd, money);
+    countUp($("proofLosses"), proof.actualSwappedSliceLossUsd ?? 0, money);
+    countUp($("vaultLosses"), proof.actualSwappedSliceLossUsd ?? 0, money);
+    $("proofModelled").textContent = money(proof.modelledFullLotLossUsd ?? 0) + " modelled full-lot (historical)";
+    $("vaultLossesSub").textContent = "actual swapped-slice loss · " + money(proof.modelledFullLotLossUsd ?? 0) + " modelled full-lot (historical)";
+    $("proofHarvestBreakdown").textContent = (proof.simulatedHarvests ?? 0) + " simulated · " + (proof.liveHarvests ?? 0) + " live · " + (proof.anchoredRuns ?? 0) + " anchored";
     countUp($("proofMissed"), proof.missedRuns, (n) => Math.round(n).toLocaleString());
     const tickerItems = [
       "<b>" + proof.runs + "</b> agent checks", "<b>" + proof.harvests + "</b> harvests booked",
-      "<b>" + money(proof.lossesBookedUsd) + "</b> losses booked", "<b>" + proof.missedRuns + "</b> missed runs",
+      "<b>" + money(proof.actualSwappedSliceLossUsd ?? 0) + "</b> actual swapped-slice loss",
+      "<b>" + money(proof.modelledFullLotLossUsd ?? 0) + "</b> modelled full-lot (historical)",
+      "<b>" + (proof.simulatedHarvests ?? 0) + "</b> simulated · <b>" + (proof.liveHarvests ?? 0) + "</b> live harvests",
+      "<b>" + proof.missedRuns + "</b> missed runs",
       "XLM → USDC → XLM · coin kept", "Soroban vault · capped permission",
       "Withdraw your own deposit anytime", "Stellar testnet · proof on-chain",
     ];
@@ -1256,7 +1304,7 @@
     $("proofLastAbs").textContent = proof.lastRunAt ? fmtTime(proof.lastRunAt) + " UTC" : "waiting for first run";
 
     if (s.policy) {
-      $("policyMax").textContent = s.policy.maxPerHarvest.toLocaleString() + " " + s.policy.asset + " (demo book)";
+      $("policyMax").textContent = Math.min(s.policy.maxPerHarvest, 10).toLocaleString() + " " + s.policy.asset + " slice (agent cap)";
       $("policyThreshold").textContent = "≥ " + (s.policy.thresholdBps / 100) + "% below cost";
       $("policyExpiry").textContent = s.policy.expiry;
     }
@@ -1296,7 +1344,7 @@
     document.querySelectorAll("[data-bar]").forEach((el) => el.addEventListener("click", () => {
       const b = bars[Number(el.dataset.bar)];
       $("chartDetail").innerHTML = "<strong>" + esc(fmtTime(b.startedAt)) + " UTC — " + esc(b.decision.toUpperCase()) + "</strong> · price $" +
-        esc(b.priceUsd) + " (" + esc(plainPriceSource(b.priceSource)) + ")" + (b.bookedLossUsd ? " · loss booked " + money(b.bookedLossUsd) : "") +
+        esc(b.priceUsd) + " (" + esc(plainPriceSource(b.priceSource)) + ")" + (b.modelledLossUsd ? " · modelled " + money(b.modelledLossUsd) + " · actual slice " + money(b.actualSliceLossUsd || 0) + " (" + esc(b.status || "") + ")" : "") +
         (b.swapMode ? " · " + esc(plainSwapLabel({ swap: { mode: b.swapMode }, decision: {} })) : "") + "<br>" + esc(plainReasonText(b.reason));
     }));
     // Explanation + budget
@@ -2110,6 +2158,8 @@
       if (!popup) { reject(new Error("Popup blocked — allow popups for this site to use Albedo.")); return; }
       const timer = setTimeout(() => { cleanup(); reject(new Error("Albedo did not respond. Complete the Albedo popup, then retry.")); }, 180000);
       function onMsg(e) {
+        // Only trust messages from the Albedo popup origin itself.
+        if (e.origin !== "https://albedo.link") return;
         if (!e.data || !e.data.albedo) return;
         cleanup();
         if (e.data.albedo.error) reject(new Error(e.data.albedo.error.message || "Albedo declined."));
@@ -2216,11 +2266,13 @@
         (inWalletBrowser
           ? "<p>You're in your wallet browser. Tap <strong>Open wallet app</strong> and approve on <strong>Testnet</strong>, then come back to this tab.</p>"
           : "<p>Open your wallet app and approve on <strong>Testnet</strong>.") +
-        (isMobile ? "" : " Or scan the QR code with your wallet app.") + "</p>" +
+        (isMobile ? "" : " On desktop, use Copy link below and paste it into your wallet app's WalletConnect scanner.") + "</p>" +
         buttons +
         "<p id='wcHint' hidden><strong>Didn't open?</strong> Use Copy link below — it always works.</p>" +
-        (isMobile ? "" : "<img alt='WalletConnect QR code' src='https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=" +
-          encodeURIComponent(uri) + "' />") +
+        // No external QR service: the WalletConnect URI is a session secret
+        // and must never be sent to a third-party image API. Copy-link is
+        // the desktop fallback.
+        "" +
         "<button type='button' class='btn btn-primary' id='wcCopy'>Copy link</button>" +
         "<p><strong>If the button doesn't open your app:</strong><br>" +
         "1. Tap <strong>Copy link</strong> above.<br>" +

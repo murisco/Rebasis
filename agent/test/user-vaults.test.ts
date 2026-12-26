@@ -32,21 +32,28 @@ test("re-saving harvested lot does not re-add it",async()=>{
  assert.equal(reg.lots.some(l=>l.costPerUnitUsd===0.42),false);
  const r=await checkUserVault(st,reg,deps); assert.equal(r.decision.action,"skip");});
 
-test("exact repeat-harvest state: residual fragment purged, check SKIPs, re-register any amount blocked",async()=>{
+test("slice accounting + repeat incident: re-save cannot re-add, same-day slice blocked, remainder harvests later day",async()=>{
  const st=seedState();
  const reg=upsertRegistration(st,{owner,contractId:cid,shared:false,country:"OTHER",lot:{id:"user-lot-1",asset:"XLM",amount:100,costPerUnitUsd:0.42,acquiredAt:"2026-12-26"}});
- let swaps=0;
- const deps={readVault:async()=>({contractId:cid,balanceXlm:"99.76",yourDepositXlm:"99.76",paused:false,policy:{agent,maxPerHarvestXlm:"100",thresholdBps:1000,expiry:1999999999}}),
-  price:async()=>({asset:"XLM",priceUsd:0.26,source:"demo price",fetchedAt:new Date().toISOString()}),
+ let swaps=0; const day1=new Date("2026-12-26T20:00:00Z");
+ const deps={now:day1,readVault:async()=>({contractId:cid,balanceXlm:"100",yourDepositXlm:"100",paused:false,policy:{agent,maxPerHarvestXlm:"100",thresholdBps:1000,expiry:1999999999}}),
+  price:async()=>({asset:"XLM",priceUsd:0.26,source:"demo price",fetchedAt:day1.toISOString()}),
   swap:async()=>{swaps++;return{mode:"live-testnet" as const,sellTxHash:"s",rebuyTxHash:"b",note:"ok"};},recordHarvest:async()=>"r"};
- const r1=await checkUserVault(st,reg,deps); assert.equal(r1.decision.action,"harvest"); assert.equal(swaps,1);
- // Simulate poisoned live state: residual fragment at old basis + rebuy lot
- reg.lots.push({id:"user-lot-2",asset:"XLM",amount:0.1797253,costPerUnitUsd:0.42,acquiredAt:"2026-12-26"});
- // Browser re-register attempts at original and shrunk amounts must not re-add
+ const r1=await checkUserVault(st,reg,deps);
+ assert.equal(r1.decision.action,"harvest"); assert.equal(r1.decision.amount,10); // slice, not 100
+ assert.ok(Math.abs(r1.decision.realisedLossUsd-1.6)<1e-9); assert.equal(swaps,1);
+ assert.equal(reg.lots.find(l=>l.id==="user-lot-1")?.amount,90); // remainder old basis
+ assert.equal(reg.lots.find(l=>l.costPerUnitUsd===0.26)?.amount,10); // slice new basis
+ // Repeat incident: re-saving the identical lot must not re-add it.
  upsertRegistration(st,{owner,contractId:cid,shared:false,country:"OTHER",lot:{id:"user-lot-3",asset:"XLM",amount:100,costPerUnitUsd:0.42,acquiredAt:"2026-12-26"}});
- upsertRegistration(st,{owner,contractId:cid,shared:false,country:"OTHER",lot:{id:"user-lot-4",asset:"XLM",amount:99.82,costPerUnitUsd:0.42,acquiredAt:"2026-12-26"}});
- assert.equal(reg.lots.filter(l=>l.costPerUnitUsd===0.42).length,1); // only pre-existing fragment
+ assert.equal(reg.lots.filter(l=>l.costPerUnitUsd===0.42).length,1);
+ // Same-day re-check: same slice blocked by idempotency key.
  const r2=await checkUserVault(st,reg,deps);
  assert.equal(r2.decision.action,"skip"); assert.equal(swaps,1);
- assert.equal(reg.lots.some(l=>l.costPerUnitUsd===0.42),false); // fragment purged, basis reset persisted
- const r3=await checkUserVault(st,reg,deps); assert.equal(r3.decision.action,"skip"); assert.equal(swaps,1);});
+ // Registration overwrite guards: country change + other owner rejected.
+ assert.throws(()=>upsertRegistration(st,{owner,contractId:cid,shared:false,country:"GB",lot:{id:"x",asset:"XLM",amount:1,costPerUnitUsd:0.4,acquiredAt:"2026-12-26"}}),/not overwritten/);
+ assert.throws(()=>upsertRegistration(st,{owner:agent,contractId:cid,shared:false,country:"OTHER",lot:{id:"y",asset:"XLM",amount:1,costPerUnitUsd:0.4,acquiredAt:"2026-12-26"}}),/different owner/);
+ // Later day: remainder legitimately harvests its next 10 XLM slice.
+ const r3=await checkUserVault(st,reg,{...deps,now:new Date("2026-12-27T20:00:00Z")});
+ assert.equal(r3.decision.action,"harvest"); assert.equal(r3.decision.amount,10); assert.equal(swaps,2);
+ assert.equal(reg.lots.find(l=>l.id==="user-lot-1")?.amount,80);});

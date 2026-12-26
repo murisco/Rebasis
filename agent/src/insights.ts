@@ -1,6 +1,7 @@
 import { countryMode, scheduledRebuyAt, type CountryCode } from "./countries.ts";
 import { evaluateHarvest } from "./fifo.ts";
 import type { Lot, Policy, PriceQuote, RunRecord } from "./types.ts";
+import { actualSliceLossUsd, harvestStatus, modelledLossUsd } from "./proof.ts";
 
 
 /** Plain label for a stored price source; never leak env names or API paths. */
@@ -70,7 +71,9 @@ export const SAMPLE_WALLETS: { id: string; label: string; lots: Lot[] }[] = [
 
 export function simulateSamples(policy: Policy, price: PriceQuote, country: CountryCode, now = new Date()) {
   const mode = countryMode(country);
-  const simPolicy: Policy = { ...policy, country, maxPerHarvest: Number.MAX_SAFE_INTEGER, paused: false };
+  // Simulator previews the same capped slice the agent would swap (max 10 XLM),
+  // never a full-wallet modelled loss presented as bookable.
+  const simPolicy: Policy = { ...policy, country, maxPerHarvest: Math.min(policy.maxPerHarvest || 10, 10), paused: false };
   const wallets = SAMPLE_WALLETS.map((w) => {
     const d = evaluateHarvest(w.lots, simPolicy, price, now);
     return {
@@ -90,7 +93,7 @@ export function simulateSamples(policy: Policy, price: PriceQuote, country: Coun
   });
   return {
     simulated: true,
-    note: "Simulated preview on public sample lots — nothing was sent on-chain.",
+    note: "Simulated preview on public sample lots, capped 10 XLM slice per wallet — nothing was sent on-chain.",
     country: mode.code,
     countryLabel: mode.label,
     rebuyMode: mode.mode,
@@ -110,7 +113,10 @@ export function chartData(runs: RunRecord[], missedRuns = 0) {
       startedAt: r.startedAt,
       kind: r.decision.action === "harvest" ? "harvest" : "checked",
       decision: r.decision.action,
-      bookedLossUsd: r.decision.action === "harvest" ? r.decision.realisedLossUsd : 0,
+      bookedLossUsd: modelledLossUsd(r),
+      modelledLossUsd: modelledLossUsd(r),
+      actualSliceLossUsd: actualSliceLossUsd(r),
+      status: harvestStatus(r),
       priceUsd: r.price.priceUsd,
       priceSource: plainPriceSource(r.price.source),
       swapMode: r.swap?.mode ?? null,
@@ -146,8 +152,10 @@ export function explainRun(
       label: "Per-harvest cap respected",
       pass: (run.swap?.swapAmountXlm ?? 0) <= budget.maxSwapXlm,
       detail: run.swap?.swapAmountXlm
-        ? `Swapped ${run.swap.swapAmountXlm} XLM of a ${d.amount} XLM lot (cap ${budget.maxSwapXlm} XLM).`
-        : `No live swap this run; live cap is ${budget.maxSwapXlm} XLM per harvest.`,
+        ? (run.swap.swapAmountXlm < d.amount
+          ? `Historical run: swapped ${run.swap.swapAmountXlm} XLM slice of a ${d.amount} XLM modelled lot (agent cap ${budget.maxSwapXlm} XLM); actual slice loss $${actualSliceLossUsd(run).toFixed(2)} vs modelled $${modelledLossUsd(run).toFixed(2)}.`
+          : `Swapped the booked ${run.swap.swapAmountXlm} XLM slice (agent cap ${budget.maxSwapXlm} XLM).`)
+        : `No live swap this run (simulated/none); live cap is ${budget.maxSwapXlm} XLM per harvest.`,
     },
     {
       label: "Daily live-harvest budget",
@@ -173,7 +181,11 @@ export function explainRun(
     },
   ];
   const headline = d.action === "harvest"
-    ? `Harvested: booked $${d.realisedLossUsd.toFixed(2)} loss on ${d.amount.toLocaleString()} XLM, coin ${mode.mode === "instant" ? "kept" : "to be rebought after 31 days"}.`
+    ? (harvestStatus(run) === "simulated" || harvestStatus(run) === "no-swap"
+      ? `Simulated harvest: modelled $${modelledLossUsd(run).toFixed(2)} loss on a ${d.amount.toLocaleString()} XLM slice — nothing swapped on-chain.`
+      : actualSliceLossUsd(run) < modelledLossUsd(run) - 1e-9
+        ? `Historical harvest: $${modelledLossUsd(run).toFixed(2)} modelled full-lot loss; $${actualSliceLossUsd(run).toFixed(2)} on the slice that actually swapped.`
+        : `Harvested: booked $${actualSliceLossUsd(run).toFixed(2)} loss on the ${d.amount.toLocaleString()} XLM slice that swapped, coin ${mode.mode === "instant" ? "kept" : "to be rebought after 31 days"}.`)
     : "Checked, nothing to do this time.";
   const why = d.action === "harvest"
     ? `The agent compared the purchase cost $${(d.amount ? d.costBasisUsd / d.amount : 0).toFixed(4)}/XLM with $${run.price.priceUsd} (${plainPriceSource(run.price.source)}). It was ${(d.lossBps / 100).toFixed(1)}% down, past the ${(policy.thresholdBps / 100).toFixed(0)}% needed, and the estimated saving $${d.estBenefitUsd.toFixed(2)} beat estimated costs $${d.estCostUsd.toFixed(2)}, so it sold${mode.mode === "instant" ? " and bought back" : " into USDC and scheduled the buyback"} and booked the loss.`

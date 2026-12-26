@@ -15,9 +15,9 @@ test("harvests FIFO lot down beyond threshold when benefit beats cost", () => {
   const { lots, policy } = seedState();
   const d = evaluateHarvest(lots, policy, quote(0.3), new Date("2026-12-23"));
   assert.equal(d.action, "harvest");
-  assert.equal(d.amount, 1000); // cap reached on first FIFO lot
+  assert.equal(d.amount, 10); // slice accounting: only the swapped slice is booked
   assert.equal(d.lotsConsumed[0].lotId, "lot-001");
-  assert.ok(Math.abs(d.realisedLossUsd - 120) < 1e-9);
+  assert.ok(Math.abs(d.realisedLossUsd - 1.2) < 1e-9); // 10 x ($0.42-$0.30), not full-lot $120
   assert.equal(d.newLot?.costPerUnitUsd, 0.3);
 });
 
@@ -27,7 +27,10 @@ test("applyHarvest keeps position with new cost basis", () => {
   const next = applyHarvest(lots, d);
   const total = next.reduce((s, l) => s + l.amount, 0);
   assert.equal(total, 1500); // coin kept
-  assert.ok(next.some((l) => l.costPerUnitUsd === 0.3));
+  // Remainder of lot-001 keeps old $0.42 basis; only the 10 XLM slice resets.
+  assert.equal(next.find((l) => l.id === "lot-001")?.amount, 990);
+  assert.equal(next.find((l) => l.id === "lot-001")?.costPerUnitUsd, 0.42);
+  assert.equal(next.find((l) => l.costPerUnitUsd === 0.3)?.amount, 10);
   assert.ok(next.some((l) => l.id === "lot-002"));
 });
 

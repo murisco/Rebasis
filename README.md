@@ -1,18 +1,20 @@
 # Rebasis — Books your crypto losses for tax. You keep the coin.
 
-**An AI agent on Stellar that books your crypto losses for tax while you keep the coin.**
+![Rebasis logo](https://rebasis-production.up.railway.app/logo.webp) <!-- source asset: docs/assets/logo.webp -->
+
+**An autonomous agent on Stellar that books your crypto losses for tax while you keep the coin.** The decision engine is deterministic rules (FIFO + loss threshold + benefit-vs-cost), not an LLM — “AI agent” here means an autonomous on-chain agent with a capped permission, and every decision shows its numbers.
 
 _Renamed Rebasis on 2026-12-26. Repo and live domain keep their original names for now._
 
 🌐 **Live:** https://rebasis-production.up.railway.app · 📦 **Repo:** https://github.com/murisco/Rebasis · ⛓️ **Stellar testnet** · Built for **Stellar Hacks: Full Orbit** (Dec 2026)
 
-You sign one capped permission. Every 30 minutes Rebasis compares what you paid for each purchase lot (FIFO) with today's price. When a coin is down far enough that booking the loss beats the swap cost, the agent swaps it to USDC and straight back, records the realised loss and new cost basis, and publishes the proof. Not tax advice.
+You sign one capped permission. Every 30 minutes Rebasis compares what you paid for each purchase lot (FIFO) with today's price. When XLM (the only asset in this build) is down far enough that booking the loss beats the swap cost — using an 18% estimated tax-rate and 0.6% estimated fees+slippage assumption — the agent swaps a capped slice (max 10 XLM; on-chain vault cap 100 XLM) to USDC and straight back, records the realised loss and new cost basis **for that slice only** (the remainder keeps its old basis), and publishes the proof. Not tax advice.
 
 ## Proof first
 
 | Item | Value |
 |---|---|
-| Agent proof (live) | **200 checks, 7 harvests, $267.97 losses booked, 0 missed** as of 2026-12-26 21:14 WAT — verify at [`/api/state`](https://rebasis-production.up.railway.app/api/state); refresh at submission |
+| Agent proof (live) | **214 checks, 8 harvests (2 simulated, 6 live testnet, 4 anchored), 0 missed** as of 2026-12-26 22:17 WAT — verify at [`/api/state`](https://rebasis-production.up.railway.app/api/state); refresh at submission. **Accounting separation:** historical records modelled **$268.00 full-lot** loss while only capped 10 XLM slices swapped; the **actual swapped-slice loss is $5.63**. New harvests book only the swapped slice. |
 | Soroban vault v3 (testnet, current) | [`CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5`](https://stellar.expert/explorer/testnet/contract/CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5) — deployed 2026-12-26, WASM `1030c827…2dedf`; **per-depositor ledger + withdraw your own deposit anytime + **harvest swaps directly from the vault** via Soroswap router, atomically** |
 | Direct vault swap | Direct-from-vault proof (2026-12-26): vault `CDBDXILP…MPNVH5` sold 10 XLM → 1.1548714 USDC → 9.9400911 XLM back in ONE transaction [`bc484ddc…`](https://stellar.expert/explorer/testnet/tx/bc484ddcd8b13c7ce89d20a40d4ccedcd8268ab59ab3a911a20124397b200572); vault balance 100 → 99.9400911 XLM, depositor credit dropped only by the 0.0599089 XLM spread. No agent-account float. |
 | Vault v1 (historical) | [`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF) — 2026-12-23, owner-only withdraw flaw found in user testing, emptied in migration (see below) |
@@ -20,8 +22,8 @@ You sign one capped permission. Every 30 minutes Rebasis compares what you paid 
 | V1→v2 migration | Old vault emptied [`a29f119f…`](https://stellar.expert/explorer/testnet/tx/a29f119f981ebd0a7380446ec3dc53dab51cddd7f3d740836c3c178bad9d509d); user 10 test XLM returned to depositor wallet [`66087991…`](https://stellar.expert/explorer/testnet/tx/66087991052cc2122977448da87d3bae056a7da11b0b51cbbba284ccbc636e5a) |
 | On-chain harvest receipt | `record_harvest` v2 [`d2cafbcb…`](https://stellar.expert/explorer/testnet/tx/d2cafbcb9ef00d674fee30885c610a6b92997b6244b865f2a13dc32e367af473) — receipt #0, harvest_count 1 (v1 receipt [`19e68863…`](https://stellar.expert/explorer/testnet/tx/19e68863e1a058edfeb69ff4966aba1beee03c7a6ecd28b07c78693bd05fcdae) historical) |
 | Live Soroswap round-trip | 10 XLM → 1.1290183 USDC ([sell](https://stellar.expert/explorer/testnet/tx/09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672)) → 9.9400916 XLM ([rebuy](https://stellar.expert/explorer/testnet/tx/dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d)), both SUCCESS |
-| First unattended harvest | 2026-12-23 14:45 UTC, agent alone: capped 10 XLM slice sold ([tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)), 9.9400907 XLM rebought ([tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)); $40 loss booked, position kept |
-| Personal vault (phone) | Personal vault phone proof (2026-12-26 21:11 WAT): user created own v3 vault [`CDTDSNTG…UUIJTJ`](https://stellar.expert/explorer/testnet/contract/CDTDSNTGCQJ27F6GL727LK7KB6PHT2DRXVGDYN3H2FZRUJ6ZONUUIJTJ) inside Varial, deposited 100 test XLM, saved 100 XLM lot at $0.42; agent harvested directly from that vault in one atomic tx [`af85dfe7…`](https://stellar.expert/explorer/testnet/tx/af85dfe728df3fb220d52d6a4187b81deaf7f06dbe6407e531cfd36a46459db3) — capped 10 XLM slice → 1.1556913 USDC → 9.9400917 XLM back, $16.00 loss booked, receipt #0. Honest note: re-saving the same lot twice re-booked it (receipts #1/#2, vault 99.8202748 XLM after 3 spreads); re-save dedupe fixed with regression test. |
+| First unattended harvest | 2026-12-23 14:45 UTC, agent alone: capped 10 XLM slice sold ([tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)), 9.9400907 XLM rebought ([tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)); $40 modelled full-lot loss ($0.40 on the 10 XLM slice that actually swapped), position kept |
+| Personal vault (phone) | Personal vault phone proof (2026-12-26 21:11 WAT): user created own v3 vault [`CDTDSNTG…UUIJTJ`](https://stellar.expert/explorer/testnet/contract/CDTDSNTGCQJ27F6GL727LK7KB6PHT2DRXVGDYN3H2FZRUJ6ZONUUIJTJ) inside Varial, deposited 100 test XLM, saved 100 XLM lot at $0.42; agent harvested directly from that vault in one atomic tx [`af85dfe7…`](https://stellar.expert/explorer/testnet/tx/af85dfe728df3fb220d52d6a4187b81deaf7f06dbe6407e531cfd36a46459db3) — capped 10 XLM slice → 1.1556913 USDC → 9.9400917 XLM back, $16.00 modelled full-lot loss, $1.60 actual swapped-slice loss, receipt #0. **Withdraw proven:** the owner later withdrew their own deposit from this personal vault themselves. Honest note — repeat incident: re-saving the same lot twice re-booked it (receipts #1/#2, plus a residual-fragment harvest, vault 99.8202748 XLM after 3 spreads). Fixed: lot re-save dedupe, same-day slice idempotency, slice-only accounting, regression tests. We do not claim a purchase can never be harvested twice — the remainder legitimately harvests later slices; the same slice cannot re-book. |
 | Phone-proven wallet flow | 2026-12-26 inside Varial app browser: Connect Wallet → WalletConnect → deposit **10 test XLM SUCCESS** (tx `96fd6a306bb7…`) |
 | Tax CSV | Downloadable live: [`/api/tax.csv`](https://rebasis-production.up.railway.app/api/tax.csv) |
 | Tests | Agent/dashboard **68/68** (`npm test`) · Contract **7/7** (`cargo test`) |
@@ -33,7 +35,7 @@ You sign one capped permission. Every 30 minutes Rebasis compares what you paid 
 3. Tap **Connect Wallet → WalletConnect → Open wallet app**, approve. Green TESTNET badge appears.
 4. Tap **Fund with test XLM (Friendbot)** for free test funds.
 5. Add a purchase lot (e.g. 100 XLM at $0.42) — see HARVEST/SKIP preview.
-6. Deposit **1–10 test XLM**, sign in your wallet, get a tx hash. Check run log + CSV.
+6. Deposit **1–10 test XLM**, sign in your wallet, get a tx hash. Check run log + CSV. **Withdraw my deposit** returns your own credit anytime — proven on a personal vault by the owner.
 
 Shared demo vault credits every deposit to your address — **withdraw your own deposit yourself anytime** (even while paused); nobody can take your credit. **Create my vault** deploys your own vault where you also own pause.
 
@@ -47,18 +49,18 @@ Crypto holders sitting on unrealised losses pay more tax than they need to. Book
 2. **FIFO lots + country modes.** Nigeria / US / Other: instant sell + buyback. UK / Canada / Australia: 31-day delayed buyback. Nigeria losses modelled ring-fenced to digital-asset gains.
 3. **Agent checks every 30 minutes**, price source shown for every number.
 4. **Harvest only when worth it** — estimated benefit must beat fees + slippage and clear threshold.
-5. **Swap out, buy back** per country mode; position kept, new cost basis recorded.
+5. **Swap out, buy back** per country mode — only the capped slice (≤10 XLM agent cap, 100 XLM on-chain vault cap); position kept, slice gets new cost basis, remainder keeps old basis.
 6. **Public proof** — every run logged with reason, price source, tx hash; tax-ready CSV exports booked losses.
 
 ## Features
 
 - **Soroban vault guard** — on-chain cap/pause/expiry/agent-only harvest receipts; agent can never exceed signed policy
-- **FIFO decision engine** — benefit-vs-cost gate, idempotency guard (never harvest same lots twice), missed-run detection
+- **FIFO decision engine (deterministic, not an LLM)** — benefit-vs-cost gate (18% tax-rate / 0.6% cost assumptions), slice-only booking, same-day slice idempotency + lot re-save dedupe, missed-run detection
 - **30-minute autonomous agent** — unattended live testnet harvests via Soroswap, hard caps (10 XLM/swap, 4/day, kill switch, fail-closed)
 - **Global country modes** — instant vs 31-day rebuy, per-country CSV notes
 - **Any-wallet connect** — WalletConnect apps (Varial/Lobstr/xBull), browser extension, Albedo, labelled view-only fallback; phone + desktop
 - **Per-depositor ledger + withdraw own** — deposit credited to your address; withdraw yourself anytime, owner cannot touch your credit
-- **Create my vault + agent monitoring** — per-user vault from same WASM, you own pause; deposit + add purchase lot registers vault/owner/lot/country with the server (persisted), agent checks every 30 minutes and **Check my vault now** tests instantly. Shared-vault deposits register the same way. On a ≥10% loss where benefit beats cost and policy is not paused, capped live testnet swap (≤10 XLM) **directly from your vault** via the Soroswap router in one atomic transaction, receipt written by the vault itself, lot basis updated, run-log/CSV proof
+- **Create my vault + agent monitoring** — per-user vault from same WASM, you own pause; deposit + add purchase lot registers vault/owner/lot/country with the server (persisted), agent checks every 30 minutes and **Check my vault now** tests instantly. Shared-vault deposits register the same way. On a ≥10% loss where benefit beats cost and policy is not paused, capped live testnet swap (≤10 XLM slice; 100 XLM on-chain vault cap) **directly from your vault** via the Soroswap router in one atomic transaction, receipt written by the vault itself, slice basis updated (remainder keeps old basis), run-log/CSV proof with modelled vs actual separated
 - **No-wallet simulator, checks chart, decision explanation** with safety checks
 - **Holdings auto-read** from Horizon, Friendbot funding, live vault state
 - **Tax-ready CSV download** + public run log with explorer links
@@ -66,16 +68,17 @@ Crypto holders sitting on unrealised losses pay more tax than they need to. Book
 ## Architecture
 
 ```
-Wallet (Varial/Lobstr/xBull/Albedo)
-   │ sign deposit / pause / create-vault
+Wallet (Varial/Lobstr/xBull/Albedo/WalletConnect)
+   │ sign deposit / pause / create-vault / withdraw-own
    ▼
-Dashboard (Railway) ── /api/state /api/vault /api/tax.csv ──► Judge / user
-   │
-Agent (30-min scheduler) ── FIFO lots ── price (CoinGecko/Soroswap/demo, labelled)
-   │ harvest decision (benefit > cost, threshold, caps)
-   ├──► Soroswap: asset → USDC → asset (capped slice, testnet)
-   └──► Soroban vault: policy enforcement + harvest receipt on-chain
-Run log + tax CSV persisted (Railway volume)
+Dashboard (Railway) ── /api/state /api/vault /api/tax.csv /api/simulate ──► Judge / user
+   │  (rate-limited register/check/vault/Friendbot; no demo-run trigger)
+Agent (30-min scheduler, deterministic rules) ── FIFO lots ── price (demo/CoinGecko/Soroswap, labelled)
+   │ slice decision: min(100 XLM on-chain cap, 10 XLM agent cap, deposit)
+   └──► Soroban vault v3 harvest_swap: vault itself swaps XLM → USDC → XLM
+        via Soroswap router, atomically, receipt written by the vault
+        (older v2 vaults: disclosed capped agent-account fallback + receipt)
+Run log + tax CSV persisted (Railway volume); modelled vs actual slice separated
 ```
 
 ## Safety model
@@ -87,8 +90,12 @@ Run log + tax CSV persisted (Railway volume)
 
 ## Honest limitations
 
-- **Testnet submission, no real funds.** Mainnet not launched (gated roadmap below)
+- **Testnet submission, no real funds, XLM only.** Mainnet not launched (gated roadmap below); more assets are roadmap
 - **Disclosed demo price** ($0.26) drives seeded lots; live swaps are real testnet transactions
+- **Slice accounting:** historical $268.00 is modelled full-lot loss; actual swapped-slice loss is $5.63 (2 simulated, 6 live, 4 anchored of 8 harvests). New harvests book only the slice that swaps; a large lot therefore needs multiple days (daily cap 4 live harvests) to harvest fully
+- **Repeat-harvest incident (2026-12-26, disclosed):** re-saving a lot re-booked it twice plus a residual fragment. Fixed with dedupe/idempotency/slice accounting + regression tests; historical records kept and labelled, not rewritten
+- **31-day delayed buyback** is modelled and scheduled in code but **not yet proven end-to-end** over a real 31-day wait
+- **Assumptions:** 18% estimated marginal tax rate and 0.6% estimated fees+slippage drive the benefit-vs-cost gate; they are estimates, not your actual rate/costs
 - **Shared demo vault** is testnet demo book; deposits are self-withdrawable, per-user vault is the product path
 - Swap executes **directly from the user's vault** (v3 `harvest_swap`, atomic sell+buyback, slippage floors from on-chain router quotes); older v2 vaults fall back to the disclosed capped agent-account slice + receipt
 - Lots user-entered; exchange/CoinGecko cost import is roadmap
@@ -96,15 +103,20 @@ Run log + tax CSV persisted (Railway volume)
 
 ## Run locally
 
+Requires **Node 24** (`.node-version`; `engines: >=22`).
+
 ```bash
-npm install
-npm run demo:dry   # offline demo harvest
+git clone https://github.com/murisco/Rebasis.git
+cd Rebasis
+npm ci             # exact deps from package-lock.json
+npm run demo:dry   # simulator-only demo slice (guarded: refuses to reset an existing log without REBASIS_DEMO_RESET=1)
 npm start          # dashboard at http://localhost:4173
 npm run agent      # 30-minute scheduler
-npm test           # 68 tests
+npm test           # 68/68 agent/dashboard tests
+# contract: cd contracts/rebasis-vault && cargo test   # 7/7
 ```
 
-Env vars (names only, see `.env.example`): `STELLAR_NETWORK`, `STELLAR_HORIZON_URL`, `STELLAR_RPC_URL`, `REBASIS_VAULT_CONTRACT_ID`, `REBASIS_AGENT_PUBLIC`, `REBASIS_AGENT_SECRET`, `SOROSWAP_API_KEY`, `SOROSWAP_ASSET_IN/OUT`, `REBASIS_LIVE_SWAP`, `REBASIS_MAX_SWAP_XLM`, `REBASIS_MAX_LIVE_HARVESTS_PER_DAY`, `REBASIS_COUNTRY`, `REOWN_PROJECT_ID`, `REBASIS_DATA_DIR`, `PORT`. Never commit values.
+Env vars: see [`.env.example`](.env.example) — complete list of every variable the code reads (network/mainnet gate, vault/agent, Soroswap, live-swap caps, demo price, country, WalletConnect, scheduler, data dir, demo/script flags), no unused entries. Never commit values.
 
 Docs: [`docs/DORAHACKS.md`](docs/DORAHACKS.md) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/SOROSWAP.md`](docs/SOROSWAP.md) · [`docs/WALLETCONNECT.md`](docs/WALLETCONNECT.md) · [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) · [`docs/MAINNET.md`](docs/MAINNET.md)
 
@@ -116,7 +128,7 @@ Docs: [`docs/DORAHACKS.md`](docs/DORAHACKS.md) · [`docs/ARCHITECTURE.md`](docs/
 
 **Then**
 - **Custom smart account** — no-deposit feel: capped permission inside your own account contract, Harvo-style UX with Soroban guard Harvo lacks
-- **Atomic round-trip** — sell + buyback in one transaction where routing allows
+- ~~Atomic round-trip~~ — **done in vault v3** (`harvest_swap`, proven on testnet 2026-12-26)
 - **More assets + countries** — tokenized/RWA assets on Stellar, more tax modes with local review
 - **Notifications** — harvest alerts, weekly tax summary, revoke reminders
 

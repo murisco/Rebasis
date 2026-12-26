@@ -59,8 +59,13 @@ export interface RunRecord {
     mode: "simulated" | "dry-run" | "live-testnet" | "live-mainnet";
     sellTxHash: string | null;
     rebuyTxHash: string | null;
-    /** Actual XLM swapped on-chain (capped slice); lot amount is decision.amount. */
+    /** Actual XLM swapped on-chain (capped slice). On future runs
+     *  decision.amount IS this slice; historical runs booked the full lot. */
     swapAmountXlm?: number;
+    /** Actual USDC received on the sell leg, when the venue reports it. */
+    actualProceedsUsdc?: number;
+    /** Actual XLM received back on the buyback leg, when reported. */
+    xlmReturned?: number;
     note: string;
   } | null;
 }

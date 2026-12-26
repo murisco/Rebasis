@@ -20,7 +20,19 @@ test("tax report: pretty preview, plain totals, real file download", () => {
   }
   assert.match(html, /function renderTaxReport\(\)/);
   assert.match(html, /Sold and bought straight back/);
-  assert.match(html, /loss<\/strong> was recorded and the coin was kept/);
+  assert.match(html, /actual slice/);
+  assert.match(html, /modelled full-lot/);
+  assert.match(html, /SIMULATED/);
+  // Security audit: demo endpoint removed, rate limits, cooldown, headers,
+  // unknown-route 404, Albedo origin check, no external QR service.
+  assert.match(server, /Demo run endpoint removed/);
+  assert.ok(!server.includes("runOnce(\"demo\")"));
+  for (const b of ["register", "check", "vault", "friendbot"]) assert.ok(server.includes(`rateLimited(req, "${b}"`), b);
+  assert.match(server, /CHECK_COOLDOWN_MS/);
+  assert.match(server, /x-frame-options/);
+  assert.match(server, /Not found\. Rebasis lives at \//);
+  assert.match(html, /e\.origin !== "https:\/\/albedo\.link"/);
+  assert.ok(!html.includes("qrserver"));
   // Download button fetches a blob and saves the named file, with fallback.
   assert.match(html, /data-tax-download/);
   assert.match(html, /a\.download = "rebasis-tax-export\.csv"/);

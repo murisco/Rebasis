@@ -75,7 +75,7 @@ export function planLiveSwap(args: {
   return {
     action: "live",
     swapAmountXlm,
-    reason: `Live swap capped at ${swapAmountXlm} XLM of the ${args.lotAmountXlm} XLM purchase (maximum ${s.maxSwapXlm} XLM per swap, ${liveToday + 1}/${s.dailyCap} today).`,
+    reason: `Live swap of the ${swapAmountXlm} XLM slice (maximum ${s.maxSwapXlm} XLM per swap, ${liveToday + 1}/${s.dailyCap} today); only this slice is booked.`,
   };
 }
 

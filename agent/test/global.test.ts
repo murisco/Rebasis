@@ -26,14 +26,16 @@ test("instant mode harvests with rebuy lot; delayed mode schedules rebuy, no lot
   assert.equal(instant.action, "harvest");
   assert.ok(instant.newLot);
   assert.equal(instant.scheduledRebuyAt, null);
-  assert.equal(applyHarvest(lots, instant).length, 1);
+  assert.equal(instant.amount, 10); // slice only
+  assert.equal(applyHarvest(lots, instant).length, 2); // 990 remainder old basis + 10 rebuy
 
   const delayed = evaluateHarvest(lots, { ...base, country: "GB" }, price, new Date("2026-12-23T00:00:00Z"));
   assert.equal(delayed.action, "harvest");
   assert.equal(delayed.newLot, null);
   assert.equal(delayed.scheduledRebuyAt, "2027-01-23T00:00:00.000Z");
   assert.match(delayed.reason, /31-day/);
-  assert.equal(applyHarvest(lots, delayed).length, 0); // sold, awaiting scheduled buyback
+  assert.equal(delayed.amount, 10);
+  assert.equal(applyHarvest(lots, delayed)[0].amount, 990); // slice sold, remainder stays; buyback scheduled
 });
 
 test("simulator: sample wallets would-book totals, clearly simulated", () => {
@@ -84,7 +86,14 @@ test("tax CSV is country-aware", () => {
     decision: evaluateHarvest(lots, state.policy, price, new Date("2026-12-23T00:00:00Z")),
     proofTxHash: "abc", proofExplorerUrl: null, mode: "live-testnet", idempotencyKey: "k2", swap: null,
   });
+  // Historical full-lot record: CSV separates modelled vs actual slice.
+  state.runs.push({ runId: "hist", startedAt: "2026-12-23T11:00:00Z", price,
+    decision: { ...evaluateHarvest(lots, { ...state.policy, maxPerHarvest: 1000 }, price), amount: 1000, realisedLossUsd: 160 },
+    proofTxHash: null, proofExplorerUrl: null, mode: "live-testnet", idempotencyKey: "h",
+    swap: { mode: "live-testnet", sellTxHash: "s", rebuyTxHash: "b", swapAmountXlm: 10, actualProceedsUsdc: 1.15, note: "" } });
   const csv = taxCsv(state);
+  assert.match(csv, /status,swap_amount,actual_proceeds_usdc,modelled_full_lot_loss_usd,actual_swapped_slice_loss_usd/);
+  assert.match(csv, /live-testnet,10\.0000000,1\.1500000,160\.00,1\.60/);
   assert.match(csv, /country,rebuy_mode,scheduled_rebuy_at/);
   assert.match(csv, /GB,delayed-31d,2027-01-23/);
   assert.match(csv, /UK mode/);

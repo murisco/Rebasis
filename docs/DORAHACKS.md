@@ -1,7 +1,9 @@
 # DoraHacks submission draft — Stellar Hacks: Full Orbit
 
+![Rebasis logo](https://rebasis-production.up.railway.app/logo.webp) <!-- source asset: docs/assets/logo.webp -->
+
 > Draft only. Do not submit until Opeyemi approves the exact submission.
-> Proof numbers refreshed from live `/api/state` on 2026-12-23 evening;
+> Proof numbers refreshed from live `/api/state` on 2026-12-26 evening (214 checks / 8 harvests);
 > refresh again at submission time.
 > Deadline: 29 December 2026, 21:00 WAT.
 
@@ -11,10 +13,10 @@ Rebasis — Books your crypto losses for tax. You keep the coin.
 
 ## One-liner
 
-An AI agent on Stellar that books your crypto losses for tax while you keep
-the coin: one capped permission, FIFO lot checks every 30 minutes, a swap to
+An autonomous agent on Stellar that books your crypto losses for tax while you keep
+the coin: one capped permission, FIFO lot checks every 30 minutes, a capped-slice swap to
 USDC and straight back when a loss is worth booking, and public proof of
-every run.
+every run. The decision engine is deterministic rules, not an LLM.
 
 ## Description
 
@@ -33,9 +35,12 @@ autonomously on Stellar.
    current price (every number shows its source: CoinGecko, Soroswap, or a
    disclosed demo price).
 3. When a lot is down beyond your threshold and the estimated tax benefit
-   beats estimated fees + slippage, the agent swaps the asset to USDC and
-   straight back via Soroswap. You keep the coin; the loss is realised and a
-   new cost basis is recorded.
+   (18% assumed marginal rate) beats estimated fees + slippage (0.6%
+   assumed), the agent swaps a capped slice — min(100 XLM on-chain vault
+   cap, 10 XLM agent cap, your deposit) — XLM to USDC and straight back via
+   Soroswap, directly from your vault in one atomic transaction (v3). You
+   keep the coin; only that slice's loss is realised and only that slice
+   gets a new cost basis. The remainder keeps its old basis.
 4. Every run — harvest or skip — is published in a proof log with price
    source, decision reason and Stellar transaction hash. Booked losses
    export to a tax-ready CSV.
@@ -53,11 +58,14 @@ autonomously on Stellar.
 
 **Try it (no real money, no keys)**
 
+Requires Node 24 (`.node-version`).
+
 ```bash
-npm install
-npm run demo   # seeds a $120 loss on 1,000 XLM, agent harvests, proof anchored on testnet
+git clone https://github.com/murisco/Rebasis.git && cd Rebasis
+npm ci
+npm run demo   # simulator-only: modelled $1.20 loss on the capped 10 XLM slice, proof anchored on testnet (guarded reset)
 npm start      # dashboard + public proof page
-npm test       # 67 agent tests
+npm test       # 68/68 agent/dashboard tests (contract: cargo test, 7/7)
 npm run agent  # 30-minute scheduler loop with missed-run detection
 ```
 
@@ -72,7 +80,7 @@ Live site: https://rebasis-production.up.railway.app — testnet only, no real m
 5. **Deposit a small amount.** Deposit e.g. **1–10 test XLM**, sign in your wallet, and you get a transaction hash with a Stellar Expert link; the vault balance updates live.
 6. **Check the proof.** The agent run log shows `live-testnet` sell + rebuy hashes, the on-chain section links the vault contract, and booked losses export to the tax-ready CSV (`data/tax-export.csv`).
 
-Honest notes: shared demo vault v2 on Stellar testnet — every deposit is credited to the depositor on-chain and withdrawable by that depositor themselves anytime (even while paused); owner cannot take another depositor's credit. Testnet only, never real funds. The book uses a disclosed demo XLM price; live Soroswap testnet swaps are capped at 10 XLM per harvest. Estimates only — not tax advice.
+Honest notes: shared demo vault v3 on Stellar testnet — every deposit is credited to the depositor on-chain and withdrawable by that depositor themselves anytime (even while paused); owner cannot take another depositor's credit. Testnet only, never real funds. The book uses a disclosed demo XLM price; live Soroswap testnet swaps are capped at 10 XLM per harvest. Estimates only — not tax advice.
 
 ## Proof
 
@@ -84,11 +92,11 @@ Honest notes: shared demo vault v2 on Stellar testnet — every deposit is credi
 | Direct vault swap | Direct-from-vault proof (2026-12-26): vault `CDBDXILP…MPNVH5` sold 10 XLM → 1.1548714 USDC → 9.9400911 XLM back in ONE transaction [`bc484ddc…`](https://stellar.expert/explorer/testnet/tx/bc484ddcd8b13c7ce89d20a40d4ccedcd8268ab59ab3a911a20124397b200572); vault balance 100 → 99.9400911 XLM, depositor credit dropped only by the 0.0599089 XLM spread. No agent-account float. |
 | Vault deploy txs (testnet) | upload [`dd417a7d…7d6ee`](https://stellar.expert/explorer/testnet/tx/dd417a7de4443953aa42096388ea160716d83c8a1ce3b23e2917202a7d77d6ee) · create [`dbb5f243…16287`](https://stellar.expert/explorer/testnet/tx/dbb5f243ead2069738d0314e50fe964da42b5b6ae054fe01cdb31e6685816287) · initialize [`3ec1e941…8b210`](https://stellar.expert/explorer/testnet/tx/3ec1e94155cd9290251ca7da701e3861adda2fbebce2d51e43280c2cc068b210) · deposit 100 XLM [`20a95403…079a0`](https://stellar.expert/explorer/testnet/tx/20a9540380f069d3a3deb549eccaf30d793b28fda7a7c0b26502f240499079a0) |
 | On-chain harvest receipt | record_harvest [`19e68863…fcdae`](https://stellar.expert/explorer/testnet/tx/19e68863e1a058edfeb69ff4966aba1beee03c7a6ecd28b07c78693bd05fcdae) — receipt #0, verified by simulation: balance 100 XLM, harvest_count 1, total_loss_booked 120000000 (`data/deployment-testnet.json`) |
-| Demo harvest (simulated swap, disclosed) | $120.00 loss booked on 1,000 XLM, position kept (`data/run-log.json`, `data/tax-export.csv`) |
+| Demo harvest (simulated swap, disclosed) | Historical: $120.00 modelled full-lot loss on 1,000 XLM, nothing swapped. Current demo books only the capped 10 XLM slice ($1.20 modelled at $0.30 demo price) |
 | Proof-anchor tx (testnet) | Generated by `npm run demo` (throwaway testnet account, run-log hash in tx memo); live proof is the run log + swap hashes below |
 | Soroswap testnet sell / rebuy tx | ✅ Live 2026-12-23: 10 XLM → 1.1290183 USDC [sell](https://stellar.expert/explorer/testnet/tx/09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672) → 9.9400916 XLM [rebuy](https://stellar.expert/explorer/testnet/tx/dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d), both SUCCESS |
-| Agent runs / missed runs | 200 checks, 7 harvests, $267.97 losses booked, 0 missed as of 2026-12-26 21:14 WAT (live `/api/state`); refresh at submission |
-| Personal vault (phone) | Personal vault phone proof (2026-12-26 21:11 WAT): user created own v3 vault [`CDTDSNTG…UUIJTJ`](https://stellar.expert/explorer/testnet/contract/CDTDSNTGCQJ27F6GL727LK7KB6PHT2DRXVGDYN3H2FZRUJ6ZONUUIJTJ) inside Varial, deposited 100 test XLM, saved 100 XLM lot at $0.42; agent harvested directly from that vault in one atomic tx [`af85dfe7…`](https://stellar.expert/explorer/testnet/tx/af85dfe728df3fb220d52d6a4187b81deaf7f06dbe6407e531cfd36a46459db3) — capped 10 XLM slice → 1.1556913 USDC → 9.9400917 XLM back, $16.00 loss booked, receipt #0. Honest note: re-saving the same lot twice re-booked it (receipts #1/#2, vault 99.8202748 XLM after 3 spreads); re-save dedupe fixed with regression test. |
+| Agent runs / missed runs | **214 checks, 8 harvests (2 simulated, 6 live testnet, 4 anchored), 0 missed** as of 2026-12-26 22:17 WAT (live `/api/state`); refresh at submission. Historical **$268.00 modelled full-lot** loss vs **$5.63 actual swapped-slice** loss — separated on site, in `/api/state` proof and in the CSV (`status,swap_amount,actual_proceeds_usdc,modelled_full_lot_loss_usd,actual_swapped_slice_loss_usd`) |
+| Personal vault (phone) | Personal vault phone proof (2026-12-26 21:11 WAT): user created own v3 vault [`CDTDSNTG…UUIJTJ`](https://stellar.expert/explorer/testnet/contract/CDTDSNTGCQJ27F6GL727LK7KB6PHT2DRXVGDYN3H2FZRUJ6ZONUUIJTJ) inside Varial, deposited 100 test XLM, saved 100 XLM lot at $0.42; agent harvested directly from that vault in one atomic tx [`af85dfe7…`](https://stellar.expert/explorer/testnet/tx/af85dfe728df3fb220d52d6a4187b81deaf7f06dbe6407e531cfd36a46459db3) — capped 10 XLM slice → 1.1556913 USDC → 9.9400917 XLM back, $16.00 modelled full-lot / $1.60 actual slice loss, receipt #0. Owner later withdrew their own deposit from this personal vault themselves — withdraw proven. Repeat incident disclosed: re-saving the same lot twice re-booked it (receipts #1/#2 + residual fragment); fixed with dedupe, same-day slice idempotency and slice-only accounting + regression tests. No claim that a purchase can never harvest twice — remainder slices harvest on later days. |
 | Tests | Agent 68/68 (`npm test`); contract 7/7 (`cargo test`, soroban-sdk 25) |
 | Testnet owner account | `GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP` |
 | Testnet agent account | `GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF` |
@@ -108,11 +116,17 @@ rules-based decision explanations with safety checks.
   per day, with a kill switch and fail-closed SKIP if config is missing.
   The dashboard book still uses a disclosed demo price, so booked-loss
   amounts are demo-priced while the swap transactions are real testnet.
-- **Vault:** deployed on Stellar testnet (see Proof) with capped policy,
-  100 XLM deposit and agent harvest receipt #0 verified on-chain. The vault
-  enforces policy and records receipts;
-  the swap itself is executed by the agent via Soroswap (cross-contract
-  router call from inside the vault is the next hardening step).
+- **Vault v3:** deployed on Stellar testnet (see Proof); `harvest_swap`
+  swaps directly from the vault via the Soroswap router atomically
+  (cross-contract call inside the vault — done and proven, tx `bc484ddc…`
+  and personal-vault tx `af85dfe7…`). Older v2 vaults use the disclosed
+  capped agent-account fallback + receipt.
+- **Slice/daily-cap limit:** only ≤10 XLM books per harvest and ≤4 live
+  harvests/day, so a large lot harvests over multiple days; historical
+  $268 modelled vs $5.63 actual slice (above).
+- **XLM only; 31-day mode unproven end-to-end** over a real 31-day wait
+  (modelled + scheduled in code, buyback path unit-tested).
+- **Assumptions:** 18% tax rate / 0.6% swap cost in the benefit gate.
 - **Demo data:** seeded lots and the disclosed demo price ($0.30 initially,
   later $0.26 to simulate a further drop) are disclosed.
 - **Tax:** Rebasis records and estimates; it is not tax advice. Whether a
@@ -132,9 +146,9 @@ code was used.
 
 ## Roadmap
 
-Mainnet gated launch (~66 XLM budget, 10 XLM/swap + 1/day caps, real price, docs/MAINNET.md) → CoinGecko/exchange cost import → custom smart account (no-deposit feel) → atomic round-trip → more assets/countries → notifications → audit → fee model (% of booked loss, success only).
+Atomic round-trip: **done (vault v3, proven)**. Next: mainnet gated launch (~66 XLM budget, 10 XLM/swap + 1/day caps, real price, docs/MAINNET.md) → CoinGecko/exchange cost import → custom smart account (no-deposit feel) → more assets/countries → notifications → audit → fee model (% of booked loss, success only).
 
-- First **unattended** live Railway harvest 2026-12-23 14:45 UTC: agent harvested at disclosed demo price $0.26, capped slice 10 XLM sold ([sell tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)) and 9.9400907 XLM rebought ([rebuy tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)), both SUCCESS; $40 loss booked on the 1,000 XLM lot, position kept.
+- First **unattended** live Railway harvest 2026-12-23 14:45 UTC: agent harvested at disclosed demo price $0.26, capped slice 10 XLM sold ([sell tx](https://stellar.expert/explorer/testnet/tx/5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3)) and 9.9400907 XLM rebought ([rebuy tx](https://stellar.expert/explorer/testnet/tx/51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade)), both SUCCESS; $40 modelled full-lot loss ($0.40 actual on the 10 XLM slice), position kept.
 
 
 > **On a phone?** Tap Connect Wallet → WalletConnect and approve in Varial/Lobstr/xBull (Testnet). WalletConnect is enabled on the live site; Browser wallet, Albedo and view-only also work.
