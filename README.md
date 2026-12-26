@@ -2,7 +2,7 @@
 
 **An AI agent on Stellar that books your crypto losses for tax while you keep the coin.**
 
-_Formerly LossBook; renamed Rebasis on 2026-12-26. Repo and live domain keep the original names for now._
+_Renamed Rebasis on 2026-12-26. Repo and live domain keep their original names for now._
 
 🌐 **Live:** https://lossbook-production.up.railway.app · 📦 **Repo:** https://github.com/murisco/Lossbook · ⛓️ **Stellar testnet** · Built for **Stellar Hacks: Full Orbit** (Dec 2026)
 

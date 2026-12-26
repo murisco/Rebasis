@@ -1,5 +1,5 @@
 #![no_std]
-//! LossBook vault: one capped permission for a tax-loss-harvesting agent.
+//! Rebasis vault: one capped permission for a tax-loss-harvesting agent.
 //!
 //! Depositors fund an asset token and the owner sets a policy (agent, max
 //! amount per harvest, minimum loss threshold in bps, expiry). Every deposit

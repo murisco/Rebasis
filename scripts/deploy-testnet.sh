@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy LossBook vault to Stellar testnet. Requires: stellar CLI, funded
+# Deploy Rebasis vault to Stellar testnet. Requires: stellar CLI, funded
 # testnet identities "lossbook-owner" and "lossbook-agent" (Friendbot).
 # Testnet only. Never use mainnet keys here.
 set -euo pipefail
