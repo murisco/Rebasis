@@ -761,7 +761,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>63/63 agent · 7/7 contract</b></div>
+        <div class="kv"><span>Tests</span><b>64/64 agent · 7/7 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -1530,7 +1530,7 @@
       announceResult("✅ Deposited " + esc(build.amountXlm) + " test XLM into " + esc(vaultKindName(selectedVaultKind()).toLowerCase()) + ". Tx: <a href=\"" + esc(sub.explorerUrl) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(sub.hash.slice(0, 12)) + "… ↗</a> (" + esc(sub.status) + ")",
         "✅ Deposited " + build.amountXlm + " test XLM into " + vaultKindName(selectedVaultKind()).toLowerCase() + " — SUCCESS", "ok");
       await Promise.all([fetchWalletBalance(wallet.address), refreshVault(), load().catch(() => {})]);
-      await registerMonitoring();
+      await refreshMonitor(); // deposit must not re-register the browser lot either
     } catch (err) {
       announceResult("Deposit failed: " + esc(err.message), "Deposit failed: " + err.message, "err");
     } finally { btn.disabled = wallet.viewOnly || wallet.passphrase !== TESTNET_PASSPHRASE; }
@@ -1614,7 +1614,8 @@
     const btn = $("checkVaultBtn"); btn.disabled = true; btn.textContent = "Checking your vault…";
     try {
       if (!wallet.address) throw new Error("Connect Wallet first.");
-      await registerMonitoring();
+      // Check must never re-register the browser lot: that re-added a harvested
+      // lot at its old basis. Registration happens only on Save lot.
       const res = await fetch("/api/user-vault/check", { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ address: wallet.address, contractId: myVaultId() || undefined }) });
       const j = await res.json(); if (!res.ok) throw new Error(j.error || "Check failed.");

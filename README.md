@@ -24,7 +24,7 @@ You sign one capped permission. Every 30 minutes Rebasis compares what you paid 
 | Personal vault (phone) | Personal vault phone proof (2026-12-26 21:11 WAT): user created own v3 vault [`CDTDSNTG…UUIJTJ`](https://stellar.expert/explorer/testnet/contract/CDTDSNTGCQJ27F6GL727LK7KB6PHT2DRXVGDYN3H2FZRUJ6ZONUUIJTJ) inside Varial, deposited 100 test XLM, saved 100 XLM lot at $0.42; agent harvested directly from that vault in one atomic tx [`af85dfe7…`](https://stellar.expert/explorer/testnet/tx/af85dfe728df3fb220d52d6a4187b81deaf7f06dbe6407e531cfd36a46459db3) — capped 10 XLM slice → 1.1556913 USDC → 9.9400917 XLM back, $16.00 loss booked, receipt #0. Honest note: re-saving the same lot twice re-booked it (receipts #1/#2, vault 99.8202748 XLM after 3 spreads); re-save dedupe fixed with regression test. |
 | Phone-proven wallet flow | 2026-12-26 inside Varial app browser: Connect Wallet → WalletConnect → deposit **10 test XLM SUCCESS** (tx `96fd6a306bb7…`) |
 | Tax CSV | Downloadable live: [`/api/tax.csv`](https://rebasis-production.up.railway.app/api/tax.csv) |
-| Tests | Agent/dashboard **63/63** (`npm test`) · Contract **7/7** (`cargo test`) |
+| Tests | Agent/dashboard **64/64** (`npm test`) · Contract **7/7** (`cargo test`) |
 
 ## Try it in 2 minutes (no real money)
 

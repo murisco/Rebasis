@@ -43,7 +43,8 @@ export function upsertRegistration(state: BookState, input: {
   reg.seenLots ??= reg.lots.map((l) => `${l.amount}|${l.costPerUnitUsd}|${l.acquiredAt}`);
   // A lot already harvested must not be re-added by tapping Save again.
   const alreadyHarvested = state.runs.some((r) => r.scope?.registrationId === reg.id && r.decision.action === "harvest" &&
-    r.decision.lotsConsumed.some((c) => c.amount === input.lot.amount && c.costPerUnitUsd === input.lot.costPerUnitUsd));
+    r.decision.lotsConsumed.some((c) => c.costPerUnitUsd === input.lot.costPerUnitUsd &&
+      input.lot.acquiredAt.slice(0, 10) <= r.startedAt.slice(0, 10)));
   if (!reg.seenLots.includes(fp) && !alreadyHarvested) { reg.lots.push(input.lot); reg.seenLots.push(fp); }
   if (!reg.nextCheckAt) reg.nextCheckAt = now;
   return reg;
@@ -100,13 +101,25 @@ export async function checkUserVault(state: BookState, reg: UserVaultRegistratio
       due.note = `Scheduled buyback not settled yet, pending USDC stays in your vault: ${(e as Error).message}`;
     }
   }
+  // Purge residual fragments of already-harvested lots (e.g. a re-registered
+  // duplicate partially consumed because the deposit shrank by swap spread).
+  // Their basis was already reset by the harvest; they must never harvest again.
+  const harvestedRuns = state.runs.filter((r) => r.scope?.registrationId === reg.id && r.decision.action === "harvest");
+  if (harvestedRuns.length) {
+    reg.lots = reg.lots.filter((lot) => lot.id.startsWith("lot-rebuy-") || !harvestedRuns.some((r) =>
+      r.decision.lotsConsumed.some((c) => c.costPerUnitUsd === lot.costPerUnitUsd &&
+        lot.acquiredAt.slice(0, 10) <= r.startedAt.slice(0, 10))));
+  }
   const price = deps.price ? await deps.price() : await fetchPrice("XLM");
   const vault = await deps.readVault(reg.contractId, reg.owner);
   const problem = verifyVault(reg, vault, deps.agentPublic);
   const deposit = Number(vault.yourDepositXlm ?? 0);
   const policy: Policy = {
     country: reg.country, asset: "XLM",
-    maxPerHarvest: Math.max(0, Math.min(Number(vault.policy?.maxPerHarvestXlm ?? 100), deposit, Number(vault.balanceXlm || 0))),
+    // Book cap is the vault policy cap only. Capping by current deposit left a
+    // residual fragment at old basis after swap spread shrank the deposit,
+    // which then harvested again on the next check. Swap slice stays capped.
+    maxPerHarvest: Math.max(0, Number(vault.policy?.maxPerHarvestXlm ?? 100)),
     thresholdBps: vault.policy?.thresholdBps ?? 1000,
     expiry: vault.policy ? new Date(vault.policy.expiry * 1000).toISOString() : now.toISOString(),
     paused: vault.paused, taxRateBps: 1800, estCostBps: 60,
@@ -115,7 +128,7 @@ export async function checkUserVault(state: BookState, reg: UserVaultRegistratio
     ? { ...evaluateHarvest([], policy, price, now), reason: problem }
     : evaluateHarvest(reg.lots, policy, price, now);
   const key = decision.action === "harvest"
-    ? createHash("sha256").update(reg.id + "|" + decision.lotsConsumed.map((c) => `${c.lotId}:${c.amount}:${c.costPerUnitUsd}`).sort().join("|")).digest("hex").slice(0, 32)
+    ? createHash("sha256").update(reg.id + "|" + price.priceUsd + "|" + decision.lotsConsumed.map((c) => `${c.costPerUnitUsd}:${(c.acquiredAt ?? "").slice(0, 10)}`).sort().join("|")).digest("hex").slice(0, 32)
     : null;
   let swap: RunRecord["swap"] = null;
   let proofTxHash: string | null = null;

@@ -68,7 +68,7 @@ export function evaluateHarvest(
     const lossBps = Math.floor(((lot.costPerUnitUsd - quote.priceUsd) / lot.costPerUnitUsd) * 10_000);
     if (lossBps < policy.thresholdBps) break;
     const take = Math.min(lot.amount, remaining);
-    consumed.push({ lotId: lot.id, amount: take, costPerUnitUsd: lot.costPerUnitUsd });
+    consumed.push({ lotId: lot.id, amount: take, costPerUnitUsd: lot.costPerUnitUsd, acquiredAt: lot.acquiredAt });
     amount += take;
     costBasisUsd += take * lot.costPerUnitUsd;
     remaining -= take;

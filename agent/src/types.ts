@@ -36,7 +36,7 @@ export interface HarvestDecision {
   lossBps: number;
   estBenefitUsd: number;
   estCostUsd: number;
-  lotsConsumed: { lotId: string; amount: number; costPerUnitUsd: number }[];
+  lotsConsumed: { lotId: string; amount: number; costPerUnitUsd: number; acquiredAt?: string }[];
   newLot: Lot | null;
   country?: string;
   rebuyMode?: "instant" | "delayed-31d";

@@ -31,3 +31,22 @@ test("re-saving harvested lot does not re-add it",async()=>{
  upsertRegistration(st,{owner,contractId:cid,shared:false,country:"NG",lot:{id:"l9",asset:"XLM",amount:10,costPerUnitUsd:0.42,acquiredAt:"2026-09-01"}});
  assert.equal(reg.lots.some(l=>l.costPerUnitUsd===0.42),false);
  const r=await checkUserVault(st,reg,deps); assert.equal(r.decision.action,"skip");});
+
+test("exact repeat-harvest state: residual fragment purged, check SKIPs, re-register any amount blocked",async()=>{
+ const st=seedState();
+ const reg=upsertRegistration(st,{owner,contractId:cid,shared:false,country:"OTHER",lot:{id:"user-lot-1",asset:"XLM",amount:100,costPerUnitUsd:0.42,acquiredAt:"2026-12-26"}});
+ let swaps=0;
+ const deps={readVault:async()=>({contractId:cid,balanceXlm:"99.76",yourDepositXlm:"99.76",paused:false,policy:{agent,maxPerHarvestXlm:"100",thresholdBps:1000,expiry:1999999999}}),
+  price:async()=>({asset:"XLM",priceUsd:0.26,source:"demo price",fetchedAt:new Date().toISOString()}),
+  swap:async()=>{swaps++;return{mode:"live-testnet" as const,sellTxHash:"s",rebuyTxHash:"b",note:"ok"};},recordHarvest:async()=>"r"};
+ const r1=await checkUserVault(st,reg,deps); assert.equal(r1.decision.action,"harvest"); assert.equal(swaps,1);
+ // Simulate poisoned live state: residual fragment at old basis + rebuy lot
+ reg.lots.push({id:"user-lot-2",asset:"XLM",amount:0.1797253,costPerUnitUsd:0.42,acquiredAt:"2026-12-26"});
+ // Browser re-register attempts at original and shrunk amounts must not re-add
+ upsertRegistration(st,{owner,contractId:cid,shared:false,country:"OTHER",lot:{id:"user-lot-3",asset:"XLM",amount:100,costPerUnitUsd:0.42,acquiredAt:"2026-12-26"}});
+ upsertRegistration(st,{owner,contractId:cid,shared:false,country:"OTHER",lot:{id:"user-lot-4",asset:"XLM",amount:99.82,costPerUnitUsd:0.42,acquiredAt:"2026-12-26"}});
+ assert.equal(reg.lots.filter(l=>l.costPerUnitUsd===0.42).length,1); // only pre-existing fragment
+ const r2=await checkUserVault(st,reg,deps);
+ assert.equal(r2.decision.action,"skip"); assert.equal(swaps,1);
+ assert.equal(reg.lots.some(l=>l.costPerUnitUsd===0.42),false); // fragment purged, basis reset persisted
+ const r3=await checkUserVault(st,reg,deps); assert.equal(r3.decision.action,"skip"); assert.equal(swaps,1);});
