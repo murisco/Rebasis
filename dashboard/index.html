@@ -739,7 +739,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>60/60 agent · 7/7 contract</b></div>
+        <div class="kv"><span>Tests</span><b>61/61 agent · 7/7 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -1338,8 +1338,7 @@
       if (!net || net.error) throw new Error((net && net.error && net.error.message) || "Could not read wallet network.");
       wallet.address = access.address; wallet.network = net.network;
       wallet.passphrase = net.networkPassphrase; wallet.viewOnly = false;
-      renderWallet();
-      document.getElementById("wallet").scrollIntoView({ behavior: "smooth" });
+      renderWallet(); // connecting never auto-scrolls: stay where the user is, toast confirms
       if (wallet.passphrase === TESTNET_PASSPHRASE) {
         walletMsg("Connected on Stellar testnet. You can deposit test XLM below.", "ok");
         toast("✅ Connected on Stellar testnet.", "ok");
@@ -1354,7 +1353,6 @@
       } else {
         walletMsg("Connect failed: " + esc(e.message), "err");
         toast("Connect failed: " + e.message, "err", 9000);
-        document.getElementById("wallet").scrollIntoView({ behavior: "smooth" });
       }
     } finally { setConnecting(false); }
   }
@@ -1648,7 +1646,7 @@
       stayAtTopAfterRestore();
       return;
     }
-    document.getElementById("wallet").scrollIntoView({ behavior: "smooth" });
+    // Manual connect also never auto-scrolls: stay put, toast confirms.
     walletMsg("✅ Connected via " + esc(provider) + " on Stellar testnet. Signing stays in your wallet.", "ok");
     toast("✅ Connected on Stellar testnet.", "ok");
   }

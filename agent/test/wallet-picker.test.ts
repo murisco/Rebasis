@@ -170,3 +170,13 @@ test("withdraw own deposit: per-depositor ledger UI, no trapped funds", () => {
   assert.ok(!html.includes("withdraw is owner-only"), "trapped-funds warning must be gone");
   assert.ok(html.includes("CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5"), "v3 vault linked");
 });
+
+test("connecting never auto-scrolls: manual connect and restore stay put, toast confirms", () => {
+  const setConnected = html.slice(html.indexOf("function setConnected"), html.indexOf("async function chooseWallet"));
+  assert.ok(!setConnected.includes("scrollIntoView"), "setConnected must not scroll");
+  assert.match(setConnected, /toast\("✅ Connected on Stellar testnet\.", "ok"\)/);
+  const connectWallet = html.slice(html.indexOf("async function connectWallet()"), html.indexOf("async function disconnectWallet"));
+  assert.ok(!connectWallet.includes("scrollIntoView"), "connectWallet must not scroll");
+  // explicit navigation still scrolls: tapping connect while already connected, menu/anchors
+  assert.match(html, /wallet\.address\s*\?\s*document\.getElementById\("wallet"\)\.scrollIntoView/);
+});
