@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Deploy LossBook vault to Stellar TESTNET via @stellar/stellar-sdk RPC.
+// Deploy Rebasis vault to Stellar TESTNET via @stellar/stellar-sdk RPC.
 // Node respects the egress proxy env (NODE_USE_ENV_PROXY); the stellar CLI
 // does not in this environment, hence this script. Testnet only: the network
 // passphrase and RPC URL are hardcoded and asserted before any submission.
@@ -275,7 +275,7 @@ const deployment = {
     harvestCount: harvestCount.toString(),
     ownerDepositStroops: ownerDeposit.toString(),
     totalDepositsStroops: totalDeposits.toString(),
-    totalLossBooked: totalLoss.toString(),
+    totalRebasised: totalLoss.toString(),
     receipt: JSON.parse(
       JSON.stringify(receipt, (_, v) =>
         typeof v === "bigint" ? v.toString() : v,

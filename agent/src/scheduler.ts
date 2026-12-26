@@ -53,7 +53,7 @@ export async function tick(now: Date = new Date()): Promise<void> {
 
 export async function runScheduler(): Promise<void> {
   const every = intervalMs();
-  console.log(`[agent] LossBook scheduler starting; interval ${every / 60000} min; Ctrl-C to stop.`);
+  console.log(`[agent] Rebasis scheduler starting; interval ${every / 60000} min; Ctrl-C to stop.`);
   let running = false;
   const run = async () => {
     if (running) {

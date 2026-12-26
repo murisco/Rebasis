@@ -3,11 +3,11 @@
     "@stellar/freighter-api": "^6.0.1",
     "@stellar/stellar-sdk": "^17.5.0"
   },
-  "description": "LossBook — Stellar AI agent that books crypto losses for tax while you keep the coin",
+  "description": "Rebasis — Stellar AI agent that books crypto losses for tax while you keep the coin",
   "engines": {
     "node": ">=22"
   },
-  "name": "lossbook-stellar",
+  "name": "rebasis-stellar",
   "private": true,
   "scripts": {
     "agent:once": "node agent/src/run-once.ts",

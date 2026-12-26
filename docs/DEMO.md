@@ -1,4 +1,4 @@
-# LossBook judge demo (2 minutes)
+# Rebasis judge demo (2 minutes)
 
 No real money. No keys to provide. Stellar testnet only.
 

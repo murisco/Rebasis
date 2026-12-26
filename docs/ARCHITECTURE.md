@@ -1,4 +1,4 @@
-# LossBook architecture
+# Rebasis architecture
 
 ## Components
 
@@ -41,7 +41,7 @@
 - Digital-asset losses are ring-fenced: they offset digital-asset gains only.
 - Swaps count as disposals, which is exactly what a harvest books.
 - CSV carries method, price source and proof tx per row.
-- LossBook records and estimates; it does not give tax advice. Users confirm
+- Rebasis records and estimates; it does not give tax advice. Users confirm
   their position with a tax professional.
 
 ## Security boundaries

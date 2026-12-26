@@ -1,4 +1,4 @@
-# LossBook mainnet launch plan (prepared 2026-12-26, NOT launched)
+# Rebasis mainnet launch plan (prepared 2026-12-26, NOT launched)
 
 No mainnet deploy, signing, or spend has happened. This is the gated plan.
 

@@ -121,7 +121,7 @@ export async function readVault(contractId: string = VAULT_CONTRACT_ID, address?
     balanceStroops: String(balance),
     balanceXlm: stroopsToXlm(BigInt(balance)),
     harvestCount: Number(harvestCount),
-    totalLossBooked: String(totalLoss),
+    totalRebasised: String(totalLoss),
     paused: Boolean(paused),
     yourDepositStroops: yourDeposit === null ? null : String(yourDeposit),
     yourDepositXlm: yourDeposit === null ? null : stroopsToXlm(BigInt(yourDeposit)),
@@ -344,7 +344,7 @@ export async function buildPauseXdr(address: unknown, paused: boolean, contractI
 }
 
 /**
- * Per-user vault, step 1: create a fresh LossBook vault contract from the
+ * Per-user vault, step 1: create a fresh Rebasis vault contract from the
  * already-uploaded WASM hash. User signs; server submits. The new contract
  * ID is derived deterministically from deployer + salt and returned so the
  * browser can store it and run step 2 (initialize).

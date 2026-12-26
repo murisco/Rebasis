@@ -1,6 +1,6 @@
 # WalletConnect mobile signing — 2-minute setup (Opeyemi)
 
-LossBook's wallet picker supports every preference:
+Rebasis's wallet picker supports every preference:
 
 - **Browser wallet:** extension/injected wallet detected in the browser
 - **Web wallet:** Albedo (popup, no extension)
@@ -14,7 +14,7 @@ secret; you allowlist your site's origin in the dashboard).
 ## Create the project ID (2 minutes)
 
 1. Open https://cloud.reown.com and sign up / sign in (free).
-2. **Create project** → name it `LossBook` → choose **AppKit / WalletConnect** (any web app type is fine).
+2. **Create project** → name it `Rebasis` → choose **AppKit / WalletConnect** (any web app type is fine).
 3. Copy the **Project ID** shown on the project page.
 4. In the project settings, allowlist the origin:
    `https://lossbook-production.up.railway.app`

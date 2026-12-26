@@ -1,5 +1,5 @@
 /**
- * Global country modes. LossBook is not a single-country product: the user
+ * Global country modes. Rebasis is not a single-country product: the user
  * picks where they pay tax and the agent follows that mode's rebuy timing.
  * This is a simplified model for decision-making, NOT tax advice — rules
  * change and personal circumstances matter; confirm with a tax professional.

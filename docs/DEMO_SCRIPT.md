@@ -4,19 +4,19 @@ Screen recording on phone (Varial app browser) + site. Plain English,
 honest labels: Stellar **testnet**, disclosed demo price for the book,
 real testnet swap hashes. Refresh proof numbers on recording day.
 
-**[0:00–0:10 Hook]** "This is LossBook. An agent on Stellar that books
+**[0:00–0:10 Hook]** "This is Rebasis. An agent on Stellar that books
 your crypto losses for tax — while you keep the coin." Show hero +
 proof cards (checks / harvests / $220 booked / 0 missed).
 
 **[0:10–0:25 Problem + capped permission]** "Holders sit on losses that
 could offset taxable gains, but booking them means FIFO maths and
-swapping out and back by hand. With LossBook you sign one capped
+swapping out and back by hand. With Rebasis you sign one capped
 permission into your own Soroban vault: max per harvest, loss
 threshold, expiry, pause. The contract enforces it on-chain."
 
 **[0:25–0:45 Connect + deposit]** Connect Wallet → WalletConnect →
 Open wallet app → approve on Testnet → deposit 1–10 test XLM → green
-SUCCESS toast. "Signing stays in my wallet. LossBook never sees keys."
+SUCCESS toast. "Signing stays in my wallet. Rebasis never sees keys."
 
 **[0:45–1:05 Agent + proof]** "Every 30 minutes the agent checks FIFO
 lots. When a loss is worth booking it swaps to USDC and straight back

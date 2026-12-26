@@ -86,7 +86,7 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname === "/api/tax.csv") {
       const state = await loadState();
-      res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="lossbook-tax-export.csv"' });
+      res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="rebasis-tax-export.csv"' });
       res.end(taxCsv(state));
       return;
     }
@@ -232,7 +232,7 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(port, "0.0.0.0", () => console.log(`LossBook dashboard: http://0.0.0.0:${port}`));
+server.listen(port, "0.0.0.0", () => console.log(`Rebasis dashboard: http://0.0.0.0:${port}`));
 
 // On Railway (single service) run the 30-minute agent scheduler in-process.
 if (process.env.LOSSBOOK_RUN_AGENT === "1") {

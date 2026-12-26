@@ -108,7 +108,7 @@ test("connected state copy: headings/intro switch, no connect prompt when connec
   assert.match(html, /walletCardTitle"\)\.textContent = wallet\.viewOnly \? "View-only address" : "Wallet connected"/);
   assert.match(html, /walletSectionTitle"\)\.textContent = wallet\.viewOnly \? "Viewing a testnet address" : "Wallet connected"/);
   assert.ok(html.includes("Your wallet is connected on <strong>Stellar testnet</strong>"));
-  assert.ok(html.includes("Signing stays in your wallet — LossBook never sees your keys."));
+  assert.ok(html.includes("Signing stays in your wallet — Rebasis never sees your keys."));
   // disconnected resets copy
   assert.match(html, /if \(!connected\) \{[\s\S]*?walletCardTitle"\)\.textContent = "Connect wallet";/);
 });

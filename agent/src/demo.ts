@@ -13,7 +13,7 @@ await rm(runLogPath, { force: true }); // fresh seeded book for a clean demo
 
 const record = await runOnce("demo");
 const d = record.decision;
-console.log("LossBook demo run");
+console.log("Rebasis demo run");
 console.log(`  Price: $${record.price.priceUsd} (${record.price.source})`);
 console.log(`  Decision: ${d.action.toUpperCase()} — ${d.reason}`);
 if (d.action === "harvest") {

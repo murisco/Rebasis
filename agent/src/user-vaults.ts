@@ -47,7 +47,7 @@ export function upsertRegistration(state: BookState, input: {
 
 export function verifyVault(reg: UserVaultRegistration, v: VaultOnChain, agent = AGENT_PUBLIC()): string | null {
   if (!v.policy) return "Vault is not initialized yet, so the agent cannot monitor it.";
-  if (v.policy.agent !== agent) return "This vault does not authorize the LossBook agent, so nothing was done.";
+  if (v.policy.agent !== agent) return "This vault does not authorize the Rebasis agent, so nothing was done.";
   if (!(Number(v.yourDepositXlm ?? 0) > 0)) return "No deposit from your wallet is in this vault yet, so there is nothing to monitor. Deposit first, then check again.";
   if (!(Number(v.balanceXlm) > 0)) return "Vault balance is empty, so nothing was done.";
   if (v.policy.expiry * 1000 <= Date.now()) return "Vault permission has expired, so the agent did nothing.";

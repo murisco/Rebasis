@@ -7,7 +7,7 @@
 
 ## Title
 
-LossBook — book the loss, keep the coin
+Rebasis — Books your crypto losses for tax. You keep the coin.
 
 ## One-liner
 
@@ -20,7 +20,7 @@ every run.
 
 Most holders sit on unrealised losses that could offset their taxable gains,
 but booking them means watching prices, doing FIFO lot maths, and swapping
-out and back by hand — so nobody does it. LossBook does that one job
+out and back by hand — so nobody does it. Rebasis does that one job
 autonomously on Stellar.
 
 **How it works**
@@ -65,10 +65,10 @@ npm run agent  # 30-minute scheduler loop with missed-run detection
 
 Live site: https://lossbook-production.up.railway.app — testnet only, no real money.
 
-1. **Install Varial Wallet (formerly Freighter), switch to Testnet.** Freighter is now **Varial Wallet** — same wallet, new name. On a computer, install the [Varial Wallet extension](https://www.freighter.app/), create a wallet, then Varial → Settings → Network → **Testnet**. LossBook refuses mainnet. **On a phone:** install the Varial Wallet app, create a wallet, switch it to **Testnet**, then tap Connect Wallet → WalletConnect → Open wallet app and approve. View-only address paste is only a fallback.
+1. **Install Varial Wallet (formerly Freighter), switch to Testnet.** Freighter is now **Varial Wallet** — same wallet, new name. On a computer, install the [Varial Wallet extension](https://www.freighter.app/), create a wallet, then Varial → Settings → Network → **Testnet**. Rebasis refuses mainnet. **On a phone:** install the Varial Wallet app, create a wallet, switch it to **Testnet**, then tap Connect Wallet → WalletConnect → Open wallet app and approve. View-only address paste is only a fallback.
 2. **Connect.** On the live site tap **Connect Wallet** and pick your preference — WalletConnect (wallet app), Browser wallet, Albedo, or view-only fallback — then approve in your wallet. You should see your address with a green **TESTNET** badge next to the live vault balance. Signing never leaves your wallet.
 3. **Fund free test XLM.** Tap **"Fund with test XLM (Friendbot)"** in the wallet panel. Friendbot sends free testnet XLM to your address and your balance refreshes (already-funded accounts are detected and not re-funded).
-4. **Add a purchase lot.** Enter e.g. **100 XLM bought at $0.42** in "Add a purchase lot". LossBook previews your unrealised loss at the disclosed demo price and whether the agent would HARVEST or SKIP.
+4. **Add a purchase lot.** Enter e.g. **100 XLM bought at $0.42** in "Add a purchase lot". Rebasis previews your unrealised loss at the disclosed demo price and whether the agent would HARVEST or SKIP.
 5. **Deposit a small amount.** Deposit e.g. **1–10 test XLM**, sign in your wallet, and you get a transaction hash with a Stellar Expert link; the vault balance updates live.
 6. **Check the proof.** The agent run log shows `live-testnet` sell + rebuy hashes, the on-chain section links the vault contract, and booked losses export to the tax-ready CSV (`data/tax-export.csv`).
 
@@ -114,7 +114,7 @@ rules-based decision explanations with safety checks.
   router call from inside the vault is the next hardening step).
 - **Demo data:** seeded lots and the disclosed demo price ($0.30 initially,
   later $0.26 to simulate a further drop) are disclosed.
-- **Tax:** LossBook records and estimates; it is not tax advice. Whether a
+- **Tax:** Rebasis records and estimates; it is not tax advice. Whether a
   booked loss is usable depends on jurisdiction, wash-sale/cooldown rules
   and the user's gains. Country modes are simplified models (instant vs
   31-day rebuy), not rulings.
@@ -125,7 +125,7 @@ rules-based decision explanations with safety checks.
 
 The product pattern — capped permission, autonomous periodic checks, public
 proof of every run — is inspired by Harvo (Solana), winner of the CoinGecko
-Long Tail AI Agents track. LossBook is fresh code built during this
+Long Tail AI Agents track. Rebasis is fresh code built during this
 hackathon for Stellar/Soroban with global country modes. No Harvo
 code was used.
 

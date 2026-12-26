@@ -1,10 +1,12 @@
-# LossBook — book the loss, keep the coin
+# Rebasis — Books your crypto losses for tax. You keep the coin.
 
 **An AI agent on Stellar that books your crypto losses for tax while you keep the coin.**
 
+_Formerly LossBook; renamed Rebasis on 2026-12-26. Repo and live domain keep the original names for now._
+
 🌐 **Live:** https://lossbook-production.up.railway.app · 📦 **Repo:** https://github.com/murisco/Lossbook · ⛓️ **Stellar testnet** · Built for **Stellar Hacks: Full Orbit** (Dec 2026)
 
-You sign one capped permission. Every 30 minutes LossBook compares what you paid for each purchase lot (FIFO) with today's price. When a coin is down far enough that booking the loss beats the swap cost, the agent swaps it to USDC and straight back, records the realised loss and new cost basis, and publishes the proof. Not tax advice.
+You sign one capped permission. Every 30 minutes Rebasis compares what you paid for each purchase lot (FIFO) with today's price. When a coin is down far enough that booking the loss beats the swap cost, the agent swaps it to USDC and straight back, records the realised loss and new cost basis, and publishes the proof. Not tax advice.
 
 ## Proof first
 
@@ -77,7 +79,7 @@ Run log + tax CSV persisted (Railway volume)
 
 ## Safety model
 
-- Signing never leaves your wallet; LossBook never sees keys
+- Signing never leaves your wallet; Rebasis never sees keys
 - Vault contract enforces cap, threshold, expiry, pause — even if agent key leaks, policy bounds damage
 - Kill switch, daily cap, agent reserve, fail-closed skips
 - Every number labelled: real / testnet / demo price / simulated
@@ -124,7 +126,7 @@ Docs: [`docs/DORAHACKS.md`](docs/DORAHACKS.md) · [`docs/ARCHITECTURE.md`](docs/
 
 ## Inspiration
 
-Product pattern — capped permission, autonomous checks, public proof — inspired by Harvo (Solana), CoinGecko Long Tail AI Agents winner. LossBook is fresh Stellar/Soroban code with an on-chain vault guard and global country modes. No Harvo code used.
+Product pattern — capped permission, autonomous checks, public proof — inspired by Harvo (Solana), CoinGecko Long Tail AI Agents winner. Rebasis is fresh Stellar/Soroban code with an on-chain vault guard and global country modes. No Harvo code used.
 
 ## Licence
 
