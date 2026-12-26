@@ -26,6 +26,23 @@ test("tax report: pretty preview, plain totals, real file download", () => {
   assert.match(html, /a\.download = "rebasis-tax-export\.csv"/);
   assert.match(html, /URL\.createObjectURL/);
   assert.match(html, /Download started: rebasis-tax-export\.csv/);
+  // Share path for phones / in-app browsers where downloads vanish (Varial iOS):
+  // navigator.share with a real File, copy-text fallback, clear messages.
+  assert.match(html, /data-tax-share>📤 Share tax CSV</);
+  assert.match(html, /new File\(\[text\], "rebasis-tax-export\.csv", \{ type: "text\/csv" \}\)/);
+  assert.match(html, /navigator\.canShare\(\{ files: \[file\] \}\)/);
+  assert.match(html, /navigator\.share\(\{ files: \[file\]/);
+  assert.match(html, /Save to Files, Mail or WhatsApp/);
+  assert.match(html, /navigator\.clipboard\.writeText\(text\)/);
+  assert.match(html, /CSV text was copied/);
+  assert.match(html, /Share cancelled — nothing was sent/);
+  // Mobile/in-app detection prefers Share; desktop keeps download primary.
+  assert.match(html, /function isMobileOrInApp\(\)/);
+  assert.match(html, /if \(isMobileOrInApp\(\)\) \{/);
+  assert.match(html, /btn\.style\.order = "-1"/);
+  // Prefetch keeps the share sheet inside the tap gesture on iOS.
+  assert.match(html, /function primeTaxCsv\(\)/);
+  assert.match(html, /const text = taxCsvCache \|\| await fetchTaxCsvText\(\)/);
   // Mobile-clean cards, no wide table.
   assert.match(html, /\.tax-card\{min-width:0;overflow-wrap:anywhere/);
   assert.match(html, /@media \(max-width:560px\)\{\.tax-totals\{grid-template-columns:1fr\}/);

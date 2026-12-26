@@ -766,7 +766,7 @@
   <section id="tax-report" aria-label="Tax report">
     <div class="sec-head">
       <div><h2>Tax report</h2>
-      <p>Every booked loss in plain English — what you paid, what it sold for, the loss recorded, and the proof. Download the CSV for your tax records; Rebasis records, it is not tax advice.</p></div>
+      <p>Every booked loss in plain English — what you paid, what it sold for, the loss recorded, and the proof. Share or download the CSV for your tax records; Rebasis records, it is not tax advice.</p></div>
     </div>
     <div class="tax-totals">
       <div class="stat"><div class="label">Harvests</div><div class="num teal" id="taxHarvests">—</div><div class="sub">losses booked, coin kept</div></div>
@@ -776,8 +776,9 @@
     </div>
     <div class="card table-card">
       <div class="tax-actions">
+        <button class="btn" type="button" data-tax-share>📤 Share tax CSV</button>
         <button class="btn btn-primary" type="button" data-tax-download>⬇ Download tax CSV</button>
-        <span class="note" style="margin:0">File: <span class="mono">rebasis-tax-export.csv</span> · one row per harvest</span>
+        <span class="note" style="margin:0">File: <span class="mono">rebasis-tax-export.csv</span> · one row per harvest · on a phone, Share → Save to Files, Mail or WhatsApp</span>
       </div>
       <p class="note" id="taxDownloadMsg" role="status" aria-live="polite"></p>
       <div class="tax-list" id="taxRows"><div class="tax-empty">Loading tax report…</div></div>
@@ -1061,25 +1062,85 @@
         `</div></article>`;
     }).join("") : `<div class="tax-empty">No harvests booked yet — booked losses will appear here.</div>`;
   }
+  // Downloads vanish inside some in-app browsers (Varial iOS), so Share is
+  // the phone path: navigator.share with a real File -> Save to Files / Mail /
+  // WhatsApp. Desktop keeps the plain download. CSV is prefetched so the
+  // share sheet opens inside the tap gesture (iOS drops it after an await).
+  let taxCsvCache = null;
+  async function fetchTaxCsvText() {
+    const res = await fetch("/api/tax.csv", { headers: { accept: "text/csv" } });
+    if (!res.ok) throw new Error("CSV fetch failed (" + res.status + ").");
+    taxCsvCache = await res.text();
+    return taxCsvCache;
+  }
+  function primeTaxCsv() { fetchTaxCsvText().catch(() => {}); }
+  function isMobileOrInApp() {
+    const ua = navigator.userAgent || "";
+    return /Android|iPhone|iPad|iPod|Mobile|FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(ua)
+      || (window.matchMedia && matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 820);
+  }
+  async function copyTaxCsvFallback(text, msg) {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (msg) msg.textContent = "📋 This browser can't share files, so the CSV text was copied — paste it into Mail, Notes or WhatsApp and save it as rebasis-tax-export.csv.";
+    } catch (e) {
+      if (msg) {
+        msg.innerHTML = "Sharing and copying are blocked in this browser. <a href=\"/api/tax.csv\" download=\"rebasis-tax-export.csv\">Tap here for the CSV file</a>, or open this page in Safari/Chrome and tap Share tax CSV.";
+      }
+    }
+  }
+  async function shareTaxCsv(btn) {
+    const msg = $("taxDownloadMsg");
+    const original = btn.textContent;
+    btn.disabled = true; btn.textContent = "Preparing share…";
+    try {
+      const text = taxCsvCache || await fetchTaxCsvText();
+      const file = new File([text], "rebasis-tax-export.csv", { type: "text/csv" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Rebasis tax CSV", text: "Rebasis tax export — one row per booked loss." });
+        if (msg) msg.textContent = "✅ Share sheet opened — choose Save to Files, Mail or WhatsApp to keep rebasis-tax-export.csv.";
+      } else if (navigator.share) {
+        await navigator.share({ title: "Rebasis tax CSV", text });
+        if (msg) msg.textContent = "✅ Shared the CSV text — save it as rebasis-tax-export.csv where you sent it.";
+      } else {
+        await copyTaxCsvFallback(text, msg);
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") {
+        if (msg) msg.textContent = "Share cancelled — nothing was sent. Tap Share tax CSV again when ready.";
+      } else {
+        // Share failed for another reason: copy fallback, never a dead end.
+        try { await copyTaxCsvFallback(taxCsvCache || await fetchTaxCsvText(), msg); }
+        catch (e2) { if (msg) msg.textContent = "Could not load the CSV just now — check your connection and tap Share tax CSV again."; }
+      }
+    } finally { btn.disabled = false; btn.textContent = original; primeTaxCsv(); }
+  }
   async function downloadTaxCsv(btn) {
     const msg = $("taxDownloadMsg");
     const original = btn.textContent;
     btn.disabled = true; btn.textContent = "Preparing download…";
     try {
-      const res = await fetch("/api/tax.csv", { headers: { accept: "text/csv" } });
-      if (!res.ok) throw new Error("Download failed (" + res.status + ").");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(new Blob([blob], { type: "text/csv;charset=utf-8" }));
+      const text = await fetchTaxCsvText();
+      const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
       const a = document.createElement("a");
       a.href = url; a.download = "rebasis-tax-export.csv"; a.rel = "noreferrer";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      if (msg) msg.textContent = "✅ Download started: rebasis-tax-export.csv — check your downloads. The preview above stays here.";
+      if (msg) msg.textContent = isMobileOrInApp()
+        ? "✅ Download started: rebasis-tax-export.csv — if it does not appear in Files/Downloads, tap Share tax CSV instead; in-app browsers sometimes hide downloads."
+        : "✅ Download started: rebasis-tax-export.csv — check your downloads. The preview above stays here.";
     } catch (e) {
-      if (msg) msg.innerHTML = "Download could not start in this browser. <a href=\"/api/tax.csv\" download=\"rebasis-tax-export.csv\">Tap here to download the CSV file</a>.";
+      if (msg) msg.innerHTML = "Download could not start in this browser. Tap Share tax CSV above, or <a href=\"/api/tax.csv\" download=\"rebasis-tax-export.csv\">tap here for the CSV file</a>.";
     } finally { btn.disabled = false; btn.textContent = original; }
   }
+  document.querySelectorAll("[data-tax-share]").forEach((btn) => btn.addEventListener("click", () => shareTaxCsv(btn)));
   document.querySelectorAll("[data-tax-download]").forEach((btn) => btn.addEventListener("click", () => downloadTaxCsv(btn)));
+  if (isMobileOrInApp()) {
+    // Phone / in-app browser: Share first and primary, download second.
+    document.querySelectorAll("[data-tax-share]").forEach((btn) => { btn.classList.add("btn-primary"); btn.style.order = "-1"; });
+    document.querySelectorAll("[data-tax-download]").forEach((btn) => btn.classList.remove("btn-primary"));
+  }
+  primeTaxCsv();
   async function load() {
     const s = await (await fetch("/api/state")).json();
     const proof = s.proof ?? { runs: s.runs.length, harvests: 0, lossesBookedUsd: 0, missedRuns: 0, anchoredRuns: 0, lastRunAt: null };
