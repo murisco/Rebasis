@@ -246,6 +246,13 @@
     border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit}
   .mini-btn:hover{background:rgba(148,197,255,.16)}
   .bal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .vault-identity{border:1px solid rgba(45,212,191,.45);background:linear-gradient(135deg,rgba(45,212,191,.13),rgba(56,189,248,.07));border-radius:16px;padding:16px;margin:16px 0}
+  .vault-identity.shared{border-color:var(--line2);background:rgba(148,197,255,.06)}
+  .vault-kind{display:inline-block;font-size:11.5px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:#03231a;background:linear-gradient(92deg,var(--teal),#5eead4);border-radius:999px;padding:5px 11px}
+  .vault-identity.shared .vault-kind{color:var(--text);background:rgba(148,197,255,.16);border:1px solid var(--line2)}
+  .vault-identity h4{font-size:21px;margin:10px 0 4px}.vault-identity p{color:var(--muted);margin:0 0 10px;line-height:1.5}
+  .vault-switch{display:flex;gap:8px;flex-wrap:wrap}.vault-switch .btn{flex:1;justify-content:center;min-width:150px}
+  .vault-switch .btn[aria-pressed="true"]{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset}
   .bal{background:rgba(5,11,20,.45);border:1px solid var(--line);border-radius:14px;padding:15px}
   .bal .label{color:var(--faint);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
   .bal .num{font-size:24px;font-weight:830;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -557,9 +564,19 @@
             <a class="mini-btn" id="walletExplorer" href="#" target="_blank" rel="noreferrer">Explorer ↗</a>
             <button class="mini-btn" id="disconnectBtn" type="button">Disconnect</button>
           </div>
+          <div class="vault-identity shared" id="vaultIdentity" aria-live="polite">
+            <span class="vault-kind" id="vaultKindBadge">Shared demo vault</span>
+            <h4 id="vaultIdentityTitle">You are using the shared demo vault</h4>
+            <p id="vaultIdentityText">Deposits below go to the shared demo vault and are credited to your address. Create your own vault if you want to be the owner.</p>
+            <p class="note" style="margin:0 0 12px">Active vault address: <a class="mono" id="vaultIdentityAddress" href="#" target="_blank" rel="noreferrer">loading…</a></p>
+            <div class="vault-switch" role="group" aria-label="Choose active vault">
+              <button class="btn btn-ghost" id="useMyVaultBtn" type="button" aria-pressed="false" disabled>My vault</button>
+              <button class="btn btn-ghost" id="useSharedVaultBtn" type="button" aria-pressed="true">Shared demo vault</button>
+            </div>
+          </div>
           <div class="bal-grid">
             <div class="bal"><div class="label">Your wallet</div><div class="num" id="walletBal">—</div><div class="sub">XLM on Stellar testnet</div></div>
-            <div class="bal"><div class="label">Vault balance (live)</div><div class="num" id="vaultBal">—</div><div class="sub" id="vaultBalSub">reading Soroban testnet…</div></div>
+            <div class="bal"><div class="label" id="vaultBalLabel">Shared demo vault balance (live)</div><div class="num" id="vaultBal">—</div><div class="sub" id="vaultBalSub">reading Soroban testnet…</div></div>
           </div>
           <div class="holdings" id="holdingsBox" hidden>
             <div class="label" style="color:var(--faint);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px">Holdings auto-read from Stellar testnet</div>
@@ -573,15 +590,15 @@
           <div class="warn" id="wrongNet" hidden>⚠️ Your wallet is not on Testnet. Switch it to <strong>Testnet</strong>, then reconnect. Rebasis never touches mainnet.</div>
           <form id="depositForm">
             <div class="field">
-              <label for="depositAmount">Deposit test XLM into the vault</label>
+              <label for="depositAmount" id="depositLabel">Deposit test XLM into the shared demo vault</label>
               <input id="depositAmount" type="number" inputmode="decimal" min="0.0000001" max="1000" step="any" placeholder="e.g. 10" required />
             </div>
-            <button class="btn btn-primary" id="depositBtn" type="submit" style="width:100%;justify-content:center">Deposit via connected wallet</button>
+            <button class="btn btn-primary" id="depositBtn" type="submit" style="width:100%;justify-content:center">Deposit into shared demo vault</button>
           </form>
-          <div class="bal" style="margin-top:14px"><div class="label">Your deposit in vault</div><div class="num" id="yourDeposit">—</div><div class="sub">Credited to your address on-chain · withdrawable by you anytime</div></div>
+          <div class="bal" style="margin-top:14px"><div class="label" id="yourDepositLabel">Your deposit in shared demo vault</div><div class="num" id="yourDeposit">—</div><div class="sub" id="yourDepositSub">Credited to your address on-chain · withdrawable by you anytime</div></div>
           <form id="withdrawForm" style="margin-top:14px">
             <div class="field">
-              <label for="withdrawAmount">Withdraw your test XLM back to your wallet</label>
+              <label for="withdrawAmount" id="withdrawLabel">Withdraw from shared demo vault to your wallet</label>
               <input id="withdrawAmount" type="number" inputmode="decimal" min="0.0000001" max="1000" step="any" placeholder="e.g. 10" required />
             </div>
             <button class="btn btn-ghost" id="withdrawBtn" type="submit" style="width:100%;justify-content:center">Withdraw my deposit</button>
@@ -739,7 +756,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>61/61 agent · 7/7 contract</b></div>
+        <div class="kv"><span>Tests</span><b>62/62 agent · 7/7 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -1239,8 +1256,9 @@
   }
   async function refreshVault() {
     try {
-      const mv = myVaultId(); const qs = new URLSearchParams(); if (mv) qs.set("contractId", mv); if (wallet.address) qs.set("address", wallet.address);
+      const mv = activeVaultId(); const qs = new URLSearchParams(); if (mv) qs.set("contractId", mv); if (wallet.address) qs.set("address", wallet.address);
       const v = await (await fetch("/api/vault?" + qs.toString())).json(); window.__vaultPaused = Boolean(v.paused);
+      if (v.contractId) renderVaultIdentity(v.contractId);
       if (v.error) throw new Error(v.error);
       $("vaultBal").textContent = Number(v.balanceXlm).toLocaleString(undefined, { maximumFractionDigits: 4 }) + " XLM";
       $("vaultBalSub").textContent = v.harvestCount + " harvest receipt(s) · cap " + v.policy.maxPerHarvestXlm + " XLM · ≥" + (v.policy.thresholdBps / 100) + "% loss" + (v.paused ? " · PAUSED" : "");
@@ -1269,8 +1287,7 @@
     $("viewOnlyNote").hidden = !wallet.viewOnly;
     $("depositBtn").disabled = !onTestnet || wallet.viewOnly;
     $("withdrawBtn").disabled = !onTestnet || wallet.viewOnly;
-    $("withdrawBtn").textContent = wallet.viewOnly ? "Withdraw needs a connected wallet" : "Withdraw my deposit";
-    $("depositBtn").textContent = wallet.viewOnly ? "Deposit needs a connected wallet" : "Deposit via connected wallet";
+    renderVaultIdentity();
     $("friendbotBtn").disabled = !onTestnet;
     $("walletExplorer").href = "https://stellar.expert/explorer/testnet/account/" + wallet.address;
     $("walletSectionTitle").textContent = wallet.viewOnly ? "Viewing a testnet address" : "Wallet connected";
@@ -1307,19 +1324,88 @@
   // Rebasis localStorage keys, migrating pre-rename lossbook-* values once.
   function lsGet(key) { try { let v = localStorage.getItem("rebasis-" + key); if (v === null) { v = localStorage.getItem("lossbook-" + key); if (v !== null) { localStorage.setItem("rebasis-" + key, v); localStorage.removeItem("lossbook-" + key); } } return v; } catch { return null; } }
   function lsSet(key, value) { try { localStorage.setItem("rebasis-" + key, value); localStorage.removeItem("lossbook-" + key); } catch {} }
-  function myVaultId() { try { return lsGet("my-vault"); } catch { return null; } }
+  const LEGACY_VAULT_ID = "CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI";
+  function personalVaultId() {
+    let id = lsGet("personal-vault");
+    if (!id) {
+      const legacyStored = lsGet("my-vault");
+      if (legacyStored && legacyStored !== LEGACY_VAULT_ID) { id = legacyStored; lsSet("personal-vault", id); }
+    }
+    return id || null;
+  }
+  function selectedVaultKind() {
+    const saved = lsGet("selected-vault");
+    if (saved === "mine" && personalVaultId()) return "mine";
+    if (saved === "previous") return "previous";
+    if (saved === "shared") return "shared";
+    if (lsGet("my-vault") === LEGACY_VAULT_ID) return "previous";
+    return personalVaultId() ? "mine" : "shared";
+  }
+  function activeVaultId() {
+    const kind = selectedVaultKind();
+    if (kind === "mine") return personalVaultId();
+    if (kind === "previous") return LEGACY_VAULT_ID;
+    return null; // null = server default shared demo vault
+  }
+  function myVaultId() { return activeVaultId(); }
+  function vaultKindName(kind) { return kind === "mine" ? "Your vault" : kind === "previous" ? "Previous shared vault" : "Shared demo vault"; }
+  function renderVaultIdentity(actualContractId) {
+    const kind = selectedVaultKind();
+    const mine = personalVaultId();
+    const sharedId = (typeof appConfig !== "undefined" && appConfig && appConfig.vaultContractId) || null;
+    const shownId = actualContractId || activeVaultId() || sharedId;
+    const name = vaultKindName(kind);
+    const panel = $("vaultIdentity"); if (!panel) return;
+    panel.classList.toggle("shared", kind !== "mine");
+    $("vaultKindBadge").textContent = kind === "mine" ? "✓ Your vault — active" : name + " — active";
+    $("vaultIdentityTitle").textContent = kind === "mine" ? "This is YOUR vault" : "You are using the " + name.toLowerCase();
+    $("vaultIdentityText").textContent = kind === "mine"
+      ? "You created and own this vault. The balance, deposit, withdraw, pause, lot registration and agent monitoring below all target YOUR vault — not the shared demo vault."
+      : kind === "previous"
+        ? "This is the previous shared vault (v2), selected only so you can withdraw your old credit. Switch to My vault or Shared demo vault for new deposits."
+        : "Deposits below go to the shared demo vault and are credited to your address. Create your own vault if you want to be the owner, or switch to My vault if you already created one.";
+    const addr = $("vaultIdentityAddress");
+    addr.textContent = shownId ? shownId.slice(0, 8) + "…" + shownId.slice(-6) + " ↗" : "loading…";
+    addr.href = shownId ? "https://stellar.expert/explorer/testnet/contract/" + shownId : "#";
+    addr.title = shownId || "";
+    $("useMyVaultBtn").disabled = !mine;
+    $("useMyVaultBtn").textContent = mine ? "✓ My vault" : "My vault — create one first";
+    $("useMyVaultBtn").setAttribute("aria-pressed", String(kind === "mine"));
+    $("useSharedVaultBtn").setAttribute("aria-pressed", String(kind === "shared"));
+    $("vaultBalLabel").textContent = (kind === "mine" ? "Your vault balance (live)" : name + " balance (live)");
+    $("depositLabel").textContent = kind === "mine" ? "Deposit test XLM into YOUR vault" : "Deposit test XLM into the " + name.toLowerCase();
+    $("depositBtn").textContent = wallet.viewOnly ? "Deposit needs a connected wallet" : kind === "mine" ? "Deposit into my vault" : "Deposit into " + name.toLowerCase();
+    $("yourDepositLabel").textContent = kind === "mine" ? "Your deposit in YOUR vault" : "Your deposit in " + name.toLowerCase();
+    $("yourDepositSub").textContent = kind === "mine"
+      ? "Your money in your own vault · withdrawable by you anytime"
+      : "Credited to your address on-chain · withdrawable by you anytime";
+    $("withdrawLabel").textContent = kind === "mine" ? "Withdraw from YOUR vault to your wallet" : "Withdraw from " + name.toLowerCase() + " to your wallet";
+    $("withdrawBtn").textContent = wallet.viewOnly ? "Withdraw needs a connected wallet" : kind === "mine" ? "Withdraw from my vault" : "Withdraw my deposit";
+    $("createVaultBtn").textContent = mine ? "🏦 Create another vault" : "🏦 Create my vault";
+    renderMyVaultNote();
+  }
+  function selectVault(kind, announce) {
+    if (kind === "mine" && !personalVaultId()) { toast("Create your vault first, then it will appear here.", "err"); return; }
+    lsSet("selected-vault", kind);
+    if (kind === "mine") lsSet("my-vault", personalVaultId());
+    renderVaultIdentity(); refreshVault(); refreshMonitor();
+    if (announce) toast(kind === "mine" ? "✓ Your vault is now active. Deposits go into YOUR vault." : "Shared demo vault is now active.", "ok");
+  }
   function renderMyVaultNote() {
-    const id = myVaultId();
+    const id = personalVaultId(); const kind = selectedVaultKind();
     $("myVaultNote").innerHTML = id
-      ? "🏦 Your vault: <a href=\"https://stellar.expert/explorer/testnet/contract/" + esc(id) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(id.slice(0, 8)) + "…" + esc(id.slice(-6)) + " ↗</a> — deposits and pause now target your vault."
-      : "Using the shared demo vault. Create your own vault to be its owner.";
+      ? "🏦 Your personal vault: <a href=\"https://stellar.expert/explorer/testnet/contract/" + esc(id) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(id.slice(0, 8)) + "…" + esc(id.slice(-6)) + " ↗</a> — " + (kind === "mine" ? "<strong>active now</strong>; deposits, withdraw, pause and monitoring target it." : "not active right now; tap <strong>My vault</strong> above to use it.")
+      : "No personal vault yet. You are using the shared demo vault unless you create your own.";
     $("pauseBtn").textContent = window.__vaultPaused ? "▶ Unpause agent (owner)" : "⏸ Pause agent (owner)";
   }
   document.addEventListener("click", (e) => {
-    if (e.target && e.target.id === "legacyVaultBtn") {
-      try { lsSet("my-vault", "CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI"); } catch {}
-      renderMyVaultNote(); refreshVault();
-      announceResult("Previous vault selected — your deposit there is shown above and Withdraw my deposit takes it back to your wallet. Create a fresh vault (v3) for direct-from-vault swaps.", false);
+    if (!e.target) return;
+    if (e.target.id === "useMyVaultBtn") selectVault("mine", true);
+    if (e.target.id === "useSharedVaultBtn") selectVault("shared", true);
+    if (e.target.id === "legacyVaultBtn") {
+      lsSet("selected-vault", "previous");
+      renderVaultIdentity(); refreshVault(); refreshMonitor();
+      announceResult("Previous shared vault selected — your deposit there is shown above and Withdraw my deposit takes it back to your wallet. Switch to My vault for new deposits and direct-from-vault swaps.", false);
     }
   });
   async function connectWallet() {
@@ -1435,8 +1521,8 @@
       });
       const sub = await subRes.json();
       if (!subRes.ok) throw new Error(sub.error || "Submission failed.");
-      announceResult("✅ Deposited " + esc(build.amountXlm) + " test XLM. Tx: <a href=\"" + esc(sub.explorerUrl) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(sub.hash.slice(0, 12)) + "… ↗</a> (" + esc(sub.status) + ")",
-        "✅ Deposited " + build.amountXlm + " test XLM — SUCCESS", "ok");
+      announceResult("✅ Deposited " + esc(build.amountXlm) + " test XLM into " + esc(vaultKindName(selectedVaultKind()).toLowerCase()) + ". Tx: <a href=\"" + esc(sub.explorerUrl) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(sub.hash.slice(0, 12)) + "… ↗</a> (" + esc(sub.status) + ")",
+        "✅ Deposited " + build.amountXlm + " test XLM into " + vaultKindName(selectedVaultKind()).toLowerCase() + " — SUCCESS", "ok");
       await Promise.all([fetchWalletBalance(wallet.address), refreshVault(), load().catch(() => {})]);
       await registerMonitoring();
     } catch (err) {
@@ -1601,6 +1687,7 @@
   async function loadConfig() {
     try {
       appConfig = await (await fetch("/api/config")).json();
+      renderVaultIdentity();
       const wc = appConfig.walletConnect;
       $("wcStatus").textContent = wc && wc.enabled
         ? "WalletConnect works with Varial, Lobstr, xBull and other Stellar wallet apps."
@@ -1936,11 +2023,12 @@
       const contractId = created.build.contractId;
       walletMsg("Vault contract created. Now approve initialize (capped policy: max 100 XLM/harvest, ≥10% loss, agent permission)…");
       await buildSignSubmit("/api/vault/initialize/build", { address: wallet.address, contractId }, "initialize your vault");
-      try { lsSet("my-vault", contractId); } catch {}
-      announceResult("🏦 Your vault is live: <a href=\"https://stellar.expert/explorer/testnet/contract/" + esc(contractId) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(contractId.slice(0, 8)) + "…" + esc(contractId.slice(-6)) + " ↗</a> You are the owner — deposits and pause now target your vault.",
+      try { lsSet("personal-vault", contractId); lsSet("my-vault", contractId); lsSet("selected-vault", "mine"); } catch {}
+      renderVaultIdentity(contractId);
+      announceResult("🏦 Your vault is live and ACTIVE: <a href=\"https://stellar.expert/explorer/testnet/contract/" + esc(contractId) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(contractId.slice(0, 8)) + "…" + esc(contractId.slice(-6)) + " ↗</a> You are the owner — deposits and pause now target your vault.",
         "🏦 Your own vault is live on testnet.", "ok");
       await Promise.all([refreshVault(), fetchWalletBalance(wallet.address)]);
-      renderMyVaultNote();
+      renderVaultIdentity(contractId);
     } catch (e) {
       announceResult("Create vault failed: " + esc(e.message), "Create vault failed: " + e.message, "err");
     } finally { btn.disabled = false; }
@@ -1958,6 +2046,7 @@
     }
   };
 
+  renderVaultIdentity();
   loadConfig().then(() => { warmWalletConnect(); restoreWalletConnectSession(); });
   applyCountry();
 

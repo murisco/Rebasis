@@ -94,7 +94,7 @@ test("sign result UX: approve toast dismissed on settle, result announced in vie
   // Success/error: fixed toast (auto-dismiss ~6s ok / 9s err) + inline
   // record scrolled into view, so nothing hides below the fold.
   assert.match(html, /function announceResult\(html, toastText, kind\) \{[\s\S]*?toast\(toastText, kind, kind === "err" \? 9000 : 6000\);[\s\S]*?scrollIntoView/);
-  for (const path of ["Deposited ", "Deposit failed: ", "Agent ", "Pause failed: ", "Your vault is live: ", "Create vault failed: "]) {
+  for (const path of ["Deposited ", "Deposit failed: ", "Agent ", "Pause failed: ", "Your vault is live and ACTIVE: ", "Create vault failed: "]) {
     assert.ok(html.includes('announceResult(') && html.includes(path), path);
   }
   assert.ok(!html.includes('walletMsg("✅ Deposited'), "deposit success must announce, not sit below fold");
@@ -163,7 +163,7 @@ test("hamburger menu actually opens on phone: not hidden by mobile nav rule", ()
 });
 
 test("withdraw own deposit: per-depositor ledger UI, no trapped funds", () => {
-  assert.ok(html.includes('id="yourDeposit"') && html.includes("Your deposit in vault"));
+  assert.ok(html.includes('id="yourDeposit"') && html.includes("Your deposit in shared demo vault"));
   assert.ok(html.includes('id="withdrawForm"') && html.includes('id="withdrawBtn"'));
   assert.ok(html.includes('fetch("/api/withdraw/build"'));
   assert.ok(html.includes("withdraw your own deposit yourself anytime") || html.includes("Withdraw my deposit"));
@@ -179,4 +179,24 @@ test("connecting never auto-scrolls: manual connect and restore stay put, toast 
   assert.ok(!connectWallet.includes("scrollIntoView"), "connectWallet must not scroll");
   // explicit navigation still scrolls: tapping connect while already connected, menu/anchors
   assert.match(html, /wallet\.address\s*\?\s*document\.getElementById\("wallet"\)\.scrollIntoView/);
+});
+
+test("active vault identity: personal vs shared is crystal clear, deposit targets active vault", () => {
+  for (const id of ["vaultIdentity", "vaultKindBadge", "vaultIdentityTitle", "vaultIdentityAddress", "useMyVaultBtn", "useSharedVaultBtn", "vaultBalLabel", "depositLabel", "yourDepositLabel"]) {
+    assert.ok(html.includes('id="' + id + '"'), id);
+  }
+  assert.ok(html.includes("This is YOUR vault"));
+  assert.ok(html.includes("Shared demo vault"));
+  assert.ok(html.includes("Deposit into my vault"));
+  assert.ok(html.includes("Your vault balance (live)"));
+  assert.ok(html.includes("all target YOUR vault — not the shared demo vault"));
+  // deposit/withdraw/register/check all send the ACTIVE vault contract id;
+  // after create, selected-vault=mine so active = personal vault
+  assert.match(html, /lsSet\("personal-vault", contractId\); lsSet\("my-vault", contractId\); lsSet\("selected-vault", "mine"\)/);
+  assert.match(html, /function activeVaultId\(\) \{[\s\S]*?if \(kind === "mine"\) return personalVaultId\(\);/);
+  assert.ok((html.match(/contractId: myVaultId\(\) \|\| undefined/g) || []).length >= 5);
+  assert.match(html, /fetch\("\/api\/deposit\/build"[\s\S]*?contractId: myVaultId\(\) \|\| undefined/);
+  // legacy withdraw selection must not overwrite the personal vault
+  assert.ok(html.includes('lsSet("selected-vault", "previous")'));
+  assert.ok(!html.includes('lsSet("my-vault", "CAZEX3YV'), "legacy selection must not clobber personal vault");
 });
