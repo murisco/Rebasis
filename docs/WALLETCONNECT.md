@@ -18,7 +18,7 @@ secret; you allowlist your site's origin in the dashboard).
 3. Copy the **Project ID** shown on the project page.
 4. In the project settings, allowlist the origin:
    `https://rebasis-production.up.railway.app`
-5. Open https://railway.app → project **rebasis-stellar** → service **lossbook** → **Variables** → **New Variable**:
+5. Open https://railway.app → project **rebasis-stellar** → service **rebasis** → **Variables** → **New Variable**:
    - Name: `REOWN_PROJECT_ID`
    - Value: paste the project ID
 6. Click **Add**, then **Deploy** when Railway prompts.

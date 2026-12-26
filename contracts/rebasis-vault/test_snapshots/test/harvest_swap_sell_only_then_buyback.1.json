@@ -947,7 +947,7 @@
                       "key": {
                         "vec": [
                           {
-                            "symbol": "TotalLossBooked"
+                            "symbol": "TotalBookedLoss"
                           }
                         ]
                       },
