@@ -4,7 +4,7 @@
 
 _Renamed Rebasis on 2026-12-26. Repo and live domain keep their original names for now._
 
-🌐 **Live:** https://rebasis-production.up.railway.app · 📦 **Repo:** https://github.com/murisco/Lossbook · ⛓️ **Stellar testnet** · Built for **Stellar Hacks: Full Orbit** (Dec 2026)
+🌐 **Live:** https://rebasis-production.up.railway.app · 📦 **Repo:** https://github.com/murisco/Rebasis · ⛓️ **Stellar testnet** · Built for **Stellar Hacks: Full Orbit** (Dec 2026)
 
 You sign one capped permission. Every 30 minutes Rebasis compares what you paid for each purchase lot (FIFO) with today's price. When a coin is down far enough that booking the loss beats the swap cost, the agent swaps it to USDC and straight back, records the realised loss and new cost basis, and publishes the proof. Not tax advice.
 

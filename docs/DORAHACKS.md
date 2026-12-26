@@ -79,7 +79,7 @@ Honest notes: shared demo vault v2 on Stellar testnet — every deposit is credi
 | Item | Value |
 |---|---|
 | Live demo URL | https://rebasis-production.up.railway.app — live, agent running every 30 min |
-| GitHub repo | https://github.com/murisco/Lossbook |
+| GitHub repo | https://github.com/murisco/Rebasis |
 | Soroban vault contract (testnet) | [`CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5`](https://stellar.expert/explorer/testnet/contract/CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5) — v3 deployed 2026-12-26, WASM hash `1030c827…2dedf`, per-depositor ledger + withdraw_own + harvest_swap direct-from-vault; v2 `CAZEX3YV…M7ESI` superseded same day; v1 `CBUURFXO…JCFOF` historical, emptied in migration, user 10 test XLM returned tx `66087991…` |
 | Direct vault swap | Direct-from-vault proof (2026-12-26): vault `CDBDXILP…MPNVH5` sold 10 XLM → 1.1548714 USDC → 9.9400911 XLM back in ONE transaction [`bc484ddc…`](https://stellar.expert/explorer/testnet/tx/bc484ddcd8b13c7ce89d20a40d4ccedcd8268ab59ab3a911a20124397b200572); vault balance 100 → 99.9400911 XLM, depositor credit dropped only by the 0.0599089 XLM spread. No agent-account float. |
 | Vault deploy txs (testnet) | upload [`dd417a7d…7d6ee`](https://stellar.expert/explorer/testnet/tx/dd417a7de4443953aa42096388ea160716d83c8a1ce3b23e2917202a7d77d6ee) · create [`dbb5f243…16287`](https://stellar.expert/explorer/testnet/tx/dbb5f243ead2069738d0314e50fe964da42b5b6ae054fe01cdb31e6685816287) · initialize [`3ec1e941…8b210`](https://stellar.expert/explorer/testnet/tx/3ec1e94155cd9290251ca7da701e3861adda2fbebce2d51e43280c2cc068b210) · deposit 100 XLM [`20a95403…079a0`](https://stellar.expert/explorer/testnet/tx/20a9540380f069d3a3deb549eccaf30d793b28fda7a7c0b26502f240499079a0) |
