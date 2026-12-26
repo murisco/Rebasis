@@ -26,8 +26,10 @@ import { fetchPrice } from "../agent/src/price.ts";
 import { checkDueUserVaults, publicRegistration, upsertRegistration, verifyVault } from "../agent/src/user-vaults.ts";
 import { saveState } from "../agent/src/store.ts";
 import { validateAddress, validateContractId } from "./wallet.ts";
+import { LOGO_ETAG, LOGO_WEBP_BASE64 } from "./logo.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
+const logoWebp = Buffer.from(LOGO_WEBP_BASE64, "base64");
 const port = Number(process.env.PORT ?? 4173);
 
 async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
@@ -54,6 +56,24 @@ function sendJson(res: import("node:http").ServerResponse, status: number, body:
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://localhost");
+    if (url.pathname === "/logo.webp" && (req.method === "GET" || req.method === "HEAD")) {
+      // Selected Rebasis logo B: one small cached asset for header/footer/favicon.
+      const headers = {
+        "content-type": "image/webp",
+        "content-length": logoWebp.length,
+        "cache-control": "public, max-age=31536000, immutable",
+        etag: LOGO_ETAG,
+        "x-content-type-options": "nosniff",
+      };
+      if (req.headers["if-none-match"] === LOGO_ETAG) {
+        res.writeHead(304, headers);
+        res.end();
+        return;
+      }
+      res.writeHead(200, headers);
+      res.end(req.method === "HEAD" ? undefined : logoWebp);
+      return;
+    }
     if (url.pathname === "/api/state") {
       const state = await loadState();
       const last = state.runs.at(-1);

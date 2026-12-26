@@ -47,8 +47,22 @@ test("motion UI: reduced-motion respected, no preloader, core UI intact", () => 
   assert.match(html, /unavailable right now/);
 });
 
-test("premium hero + basis-reset loop logo", () => {
-  assert.match(html, /class="logo-mark"/);
+test("premium hero + selected logo B (loop R)", async () => {
+  // Header + footer use the selected artwork; favicon/apple-touch/og too.
+  assert.equal((html.match(/<img class="logo-mark" src="\/logo\.webp"/g) ?? []).length, 2);
+  assert.match(html, /<link rel="icon" type="image\/webp"[^>]*href="\/logo\.webp" \/>/);
+  assert.match(html, /<link rel="apple-touch-icon" href="\/logo\.webp" \/>/);
+  assert.match(html, /property="og:image" content="\/logo\.webp"/);
+  assert.ok(!html.includes("rbGrad"), "old inline SVG logo mark removed");
+  const { LOGO_ETAG, LOGO_WEBP_BASE64 } = await import("../../dashboard/logo.ts");
+  const logo = Buffer.from(LOGO_WEBP_BASE64, "base64");
+  assert.equal(logo.subarray(0, 4).toString("ascii"), "RIFF");
+  assert.equal(logo.subarray(8, 12).toString("ascii"), "WEBP");
+  assert.ok(logo.length < 10_000, `optimized logo stays small (${logo.length} bytes)`);
+  assert.match(LOGO_ETAG, /^"[0-9a-f]{32}"$/);
+  const server = readFileSync(new URL("../../dashboard/server.ts", import.meta.url), "utf8");
+  assert.match(server, /url\.pathname === "\/logo\.webp"/);
+  assert.match(server, /max-age=31536000, immutable/);
   assert.match(html, /hero-bg/);
   assert.match(html, /basis-chart/);
   assert.match(html, /\$0\.42 → \$0\.26/);
