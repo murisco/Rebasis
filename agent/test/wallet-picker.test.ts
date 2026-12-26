@@ -119,7 +119,7 @@ test("nav UX: hamburger menu, no agent pill, hero clean, refresh to top", () => 
   assert.ok(!html.includes("Agent live · Stellar testnet"));
   assert.ok(!html.includes(">View contract ↗</a>"));
   assert.ok(html.includes("history.scrollRestoration='manual'"));
-  assert.ok(html.includes("if(!location.hash)"));
+  assert.ok(!html.includes("if(!location.hash)"), "refresh-to-top must not skip when a section hash is present");
   assert.match(html, /document\.addEventListener\("click"[\s\S]*?setMenu\(false\)/);
 });
 
@@ -127,9 +127,24 @@ test("refresh stays at top: session restore never scrolls or toasts", () => {
   assert.ok(html.includes('setConnected(address, "WalletConnect", { restored: true })'));
   assert.match(html, /if \(restored\) \{[\s\S]*?stayAtTopAfterRestore\(\);[\s\S]*?return;/);
   assert.ok(html.includes("function stayAtTopAfterRestore()"));
-  assert.match(html, /if \(location\.hash \|\| userInteracted\) return;/);
+  assert.ok(!html.includes("if (location.hash || userInteracted) return;"), "leftover section hash must not block refresh-to-top");
   // load-time browser-wallet probe must not overwrite connected hint copy
   assert.match(html, /if \(!wallet\.address\) \$\("walletHint"\)\.textContent = "WalletConnect for wallet apps/);
+});
+
+test("refresh always lands at top: hash cleared, top re-asserted until interaction, menu taps still scroll", () => {
+  // head script: manual scroll restoration, clears leftover section hash,
+  // instant scroll to top repeated on load/pageshow/timers until user interacts
+  assert.match(html, /history\.scrollRestoration='manual'/);
+  assert.match(html, /if\(location\.hash\)history\.replaceState\(null,'',location\.pathname\+location\.search\)/);
+  assert.match(html, /window\.scrollTo\(\{top:0,left:0,behavior:'instant'\}\)/);
+  assert.match(html, /addEventListener\('pageshow',top\)/);
+  assert.match(html, /\[0,50,150,300,600,1000,1800\]\.forEach\(function\(t\)\{setTimeout\(top,t\);\}\)/);
+  assert.match(html, /\['pointerdown','touchstart','keydown','wheel'\]/);
+  // wallet restore stays silent and re-asserts top the same way
+  assert.match(html, /function stayAtTopAfterRestore\(\) \{[\s\S]*?__rebasisForceTop/);
+  // explicit menu/anchor navigation is untouched: section links remain
+  assert.ok(html.includes('href="#tax-report"') || html.includes("#tax-report"));
 });
 
 test("back-to-top: appears after scroll, accessible, layered under toast/modal", () => {

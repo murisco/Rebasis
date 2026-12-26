@@ -8,7 +8,7 @@
 <meta property="og:title" content="Rebasis on Stellar" />
 <meta property="og:description" content="Books your crypto losses for tax. You keep the coin." />
 <meta property="og:type" content="website" />
-<script>if('scrollRestoration' in history)history.scrollRestoration='manual';if(!location.hash){window.scrollTo(0,0);window.addEventListener('load',()=>window.scrollTo(0,0));window.addEventListener('pageshow',()=>window.scrollTo(0,0));}</script>
+<script>(function(){try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}var interacted=false;['pointerdown','touchstart','keydown','wheel'].forEach(function(ev){window.addEventListener(ev,function(){interacted=true;},{passive:true,once:true});});function top(){if(interacted)return;try{if(location.hash)history.replaceState(null,'',location.pathname+location.search);}catch(e){}try{window.scrollTo({top:0,left:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}}window.__rebasisForceTop=top;window.__rebasisInteracted=function(){return interacted;};top();document.addEventListener('DOMContentLoaded',top);window.addEventListener('load',top);window.addEventListener('pageshow',top);[0,50,150,300,600,1000,1800].forEach(function(t){setTimeout(top,t);});if(window.requestAnimationFrame)requestAnimationFrame(function(){top();requestAnimationFrame(top);});})();</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308121f'/%3E%3Cpath d='M18 14v30h24' stroke='%232ee6a8' stroke-width='7' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='45' cy='20' r='6' fill='%23ffb454'/%3E%3C/svg%3E" />
 <style>
   :root{
@@ -799,7 +799,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>65/65 agent · 7/7 contract</b></div>
+        <div class="kv"><span>Tests</span><b>66/66 agent · 7/7 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -1253,9 +1253,15 @@
   ["pointerdown", "touchstart", "keydown", "wheel"].forEach((ev) =>
     window.addEventListener(ev, () => { userInteracted = true; }, { passive: true, once: true }));
   function stayAtTopAfterRestore() {
-    if (location.hash || userInteracted) return;
-    window.scrollTo(0, 0);
-    requestAnimationFrame(() => { if (!userInteracted && !location.hash) window.scrollTo(0, 0); });
+    // Refresh always lands at top, even with a leftover section hash
+    // (e.g. #tax-report from a menu tap): clear it and re-assert top
+    // until the user actually interacts. Explicit menu taps still scroll.
+    const interacted = () => userInteracted || (window.__rebasisInteracted && window.__rebasisInteracted());
+    if (interacted()) return;
+    if (window.__rebasisForceTop) window.__rebasisForceTop();
+    [0, 100, 300, 700].forEach((t) => setTimeout(() => {
+      if (!interacted() && window.__rebasisForceTop) window.__rebasisForceTop();
+    }, t));
   }
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
   /* wallet-env:start -- pure helpers, unit-tested in agent/test/wallet-picker.test.ts.
