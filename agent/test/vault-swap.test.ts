@@ -8,7 +8,7 @@ test("slippage floor and stroops", () => {
   assert.equal(unstroops(15_000_000n), 1.5);
 });
 test("user vault harvest swaps directly from vault, one tx proof", async () => {
-  process.env.LOSSBOOK_LIVE_SWAP = "1"; process.env.LOSSBOOK_AGENT_SECRET = "test-only-not-a-key";
+  process.env.REBASIS_LIVE_SWAP = "1"; process.env.REBASIS_AGENT_SECRET = "test-only-not-a-key";
   const owner = "GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP";
   const agent = "GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF";
   const cid = "CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI";
@@ -30,5 +30,5 @@ test("user vault harvest swaps directly from vault, one tx proof", async () => {
   assert.equal(r.swap?.rebuyTxHash, "vaulttx");
   assert.match(r.swap?.note ?? "", /receipt #3/);
   assert.equal((seen as { depositor: string }).depositor, owner);
-  delete process.env.LOSSBOOK_LIVE_SWAP; delete process.env.LOSSBOOK_AGENT_SECRET;
+  delete process.env.REBASIS_LIVE_SWAP; delete process.env.REBASIS_AGENT_SECRET;
 });

@@ -15,7 +15,7 @@
     "start": "node dashboard/server.ts",
     "test": "node --test agent/test/*.test.ts",
     "agent": "node agent/src/scheduler.ts",
-    "demo:dry": "LOSSBOOK_SKIP_ANCHOR=1 node agent/src/demo.ts",
+    "demo:dry": "REBASIS_SKIP_ANCHOR=1 node agent/src/demo.ts",
     "deploy:testnet": "node scripts/deploy-testnet.mjs"
   },
   "type": "module",

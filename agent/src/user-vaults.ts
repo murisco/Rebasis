@@ -18,12 +18,12 @@ export interface UserVaultDeps {
   price?: () => Promise<PriceQuote>;
   swap?: (amount: number, delayed: boolean) => Promise<{ mode: "simulated" | "live-testnet"; sellTxHash: string | null; rebuyTxHash: string | null; note: string }>;
   recordHarvest?: (reg: UserVaultRegistration, amount: number, proceeds: number, loss: number, price: number, lotRef: string) => Promise<string>;
-  vaultSwap?: (args: { contractId: string; depositor: string; amountXlm: number; sellOnly: boolean; lossBookedUsd: number; priceUsd: number; lotRef: string }) => Promise<VaultSwapResult>;
+  vaultSwap?: (args: { contractId: string; depositor: string; amountXlm: number; sellOnly: boolean; bookedLossUsd: number; priceUsd: number; lotRef: string }) => Promise<VaultSwapResult>;
   vaultBuyback?: (args: { contractId: string; depositor: string; usdcAmount: number; lotRef: string }) => Promise<{ txHash: string; xlmReturned: number }>;
   agentPublic?: string;
   now?: Date;
 }
-export const AGENT_PUBLIC = () => process.env.LOSSBOOK_AGENT_PUBLIC ?? "GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF";
+export const AGENT_PUBLIC = () => process.env.REBASIS_AGENT_PUBLIC ?? "GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF";
 export const registrationId = (owner: string, contractId: string) =>
   createHash("sha256").update(`${owner}:${contractId}`).digest("hex").slice(0, 16);
 
@@ -55,7 +55,7 @@ export function verifyVault(reg: UserVaultRegistration, v: VaultOnChain, agent =
 }
 
 async function realRecordHarvest(reg: UserVaultRegistration, amount: number, proceeds: number, loss: number, price: number, lotRef: string): Promise<string> {
-  const secret = process.env.LOSSBOOK_AGENT_SECRET;
+  const secret = process.env.REBASIS_AGENT_SECRET;
   if (!secret) throw new Error("agent secret not configured");
   const kp = Keypair.fromSecret(secret);
   if (kp.publicKey() !== AGENT_PUBLIC()) throw new Error("agent key does not match authorized agent");
@@ -87,7 +87,7 @@ export async function checkUserVault(state: BookState, reg: UserVaultRegistratio
   for (const due of reg.scheduledRebuys.filter((r) => r.status === "scheduled" && r.dueAt <= now.toISOString())) {
     try {
       const buyback = deps.vaultBuyback ?? ((a) => executeVaultBuyback(a));
-      if (!deps.vaultBuyback && !(liveSwapSettings().enabled && process.env.LOSSBOOK_AGENT_SECRET)) throw new Error("live swaps off");
+      if (!deps.vaultBuyback && !(liveSwapSettings().enabled && process.env.REBASIS_AGENT_SECRET)) throw new Error("live swaps off");
       const r = await buyback({ contractId: reg.contractId, depositor: reg.owner, usdcAmount: due.proceedsUsdc ?? 0, lotRef: due.id });
       due.status = "done"; due.rebuyTxHash = r.txHash;
       due.note = `Buyback settled directly in your vault: ${r.xlmReturned} XLM credited back to you.`;
@@ -132,7 +132,7 @@ export async function checkUserVault(state: BookState, reg: UserVaultRegistratio
       const swapAmount = Math.min(decision.amount, settings.maxSwapXlm, deposit);
       if (!settings.enabled) {
         swap = { mode: "simulated", sellTxHash: null, rebuyTxHash: null, note: "Simulated swap (disclosed, live swaps off)." };
-      } else if (!process.env.LOSSBOOK_AGENT_SECRET || swapAmount < 0.1 || liveToday >= settings.dailyCap) {
+      } else if (!process.env.REBASIS_AGENT_SECRET || swapAmount < 0.1 || liveToday >= settings.dailyCap) {
         decision = { ...decision, action: "skip", newLot: null,
           reason: liveToday >= settings.dailyCap
             ? `Daily live-harvest limit reached (${liveToday}/${settings.dailyCap}), so nothing was booked.`
@@ -144,7 +144,7 @@ export async function checkUserVault(state: BookState, reg: UserVaultRegistratio
           const scale = decision.amount > 0 ? swapAmount / decision.amount : 1;
           const r = await vaultSwap({ contractId: reg.contractId, depositor: reg.owner, amountXlm: swapAmount,
             sellOnly: decision.rebuyMode === "delayed-31d",
-            lossBookedUsd: decision.realisedLossUsd * scale, priceUsd: price.priceUsd, lotRef: key ?? "userlot" });
+            bookedLossUsd: decision.realisedLossUsd * scale, priceUsd: price.priceUsd, lotRef: key ?? "userlot" });
           proofTxHash = r.txHash;
           if (decision.rebuyMode === "delayed-31d") decision = { ...decision, proceedsUsd: r.proceedsUsdc };
           swap = { mode: "live-testnet", sellTxHash: r.txHash,
@@ -160,7 +160,7 @@ export async function checkUserVault(state: BookState, reg: UserVaultRegistratio
             try {
               const balance = cfg.from ? await fetchAgentBalanceXlm(cfg.from) : null;
               const plan = planLiveSwap({ settings, lotAmountXlm: decision.amount, runs: state.runs,
-                hasApiKey: Boolean(cfg.apiKey), hasAgentSecret: Boolean(process.env.LOSSBOOK_AGENT_SECRET),
+                hasApiKey: Boolean(cfg.apiKey), hasAgentSecret: Boolean(process.env.REBASIS_AGENT_SECRET),
                 hasAssetOut: Boolean(cfg.assetOut), hasAgentPublic: Boolean(cfg.from), agentBalanceXlm: balance });
               if (plan.action !== "live") throw new Error(plan.reason);
               const r = decision.rebuyMode === "delayed-31d"

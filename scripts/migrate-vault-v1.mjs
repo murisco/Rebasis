@@ -19,7 +19,7 @@ const RETURN_TO = "GBSUXCSJBWAAXXTLNJ52YHW4UJ7M3YNIV6UAT6S33MF7P7ASG35KRIAN";
 const RETURN_XLM = "10";
 
 function ownerKeypair() {
-  const path = join(homedir(), ".config/stellar/identity", "lossbook-owner.toml");
+  const path = join(homedir(), ".config/stellar/identity", "rebasis-owner.toml");
   const match = readFileSync(path, "utf8").match(/seed_phrase\s*=\s*"([^"]+)"/);
   if (!match) throw new Error("No seed_phrase in owner identity file");
   const seed = pbkdf2Sync(match[1].normalize("NFKD"), "mnemonic".normalize("NFKD"), 2048, 64, "sha512");

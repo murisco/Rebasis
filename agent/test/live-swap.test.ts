@@ -10,13 +10,13 @@ const base = {
   hasApiKey: true, hasAgentSecret: true, hasAssetOut: true, hasAgentPublic: true,
   agentBalanceXlm: 500,
 };
-const on = liveSwapSettings({ LOSSBOOK_LIVE_SWAP: "1", LOSSBOOK_MAX_SWAP_XLM: "10" } as NodeJS.ProcessEnv);
+const on = liveSwapSettings({ REBASIS_LIVE_SWAP: "1", REBASIS_MAX_SWAP_XLM: "10" } as NodeJS.ProcessEnv);
 
 test("kill switch off = simulated, defaults cap 10 / 4 per day / 5 reserve", () => {
   const s = liveSwapSettings({} as NodeJS.ProcessEnv);
   assert.deepEqual(s, { enabled: false, maxSwapXlm: 10, dailyCap: 4, minReserveXlm: 5 });
   assert.equal(planLiveSwap({ ...base, settings: s }).action, "simulated");
-  assert.equal(planLiveSwap({ ...base, settings: liveSwapSettings({ LOSSBOOK_LIVE_SWAP: "0" } as NodeJS.ProcessEnv) }).action, "simulated");
+  assert.equal(planLiveSwap({ ...base, settings: liveSwapSettings({ REBASIS_LIVE_SWAP: "0" } as NodeJS.ProcessEnv) }).action, "simulated");
 });
 
 test("1000 XLM lot swaps only capped 10 XLM slice", () => {

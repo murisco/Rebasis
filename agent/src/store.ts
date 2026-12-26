@@ -5,10 +5,10 @@ import type { Lot, Policy, RunRecord, ScheduledRebuy, UserVaultRegistration } fr
 import { countryMode } from "./countries.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-// On Railway, LOSSBOOK_DATA_DIR points at the persistent volume mount (/data)
+// On Railway, REBASIS_DATA_DIR points at the persistent volume mount (/data)
 // so the proof run log survives redeploys. Locally it defaults to ./data.
-export const dataDir = process.env.LOSSBOOK_DATA_DIR?.trim()
-  ? process.env.LOSSBOOK_DATA_DIR.trim()
+export const dataDir = process.env.REBASIS_DATA_DIR?.trim()
+  ? process.env.REBASIS_DATA_DIR.trim()
   : join(root, "data");
 export const runLogPath = join(dataDir, "run-log.json");
 export const taxCsvPath = join(dataDir, "tax-export.csv");
@@ -28,11 +28,11 @@ export interface BookState {
 export function seedState(): BookState {
   // Mainnet book starts EMPTY: no seeded/demo lots, ever. A real lot is added
   // only from a real purchase (see docs/MAINNET.md). Policy is tiny by design.
-  if (process.env.LOSSBOOK_NETWORK === "mainnet") {
+  if (process.env.REBASIS_NETWORK === "mainnet") {
     return {
       lots: [],
       policy: {
-        country: countryMode(process.env.LOSSBOOK_COUNTRY ?? "NG").code,
+        country: countryMode(process.env.REBASIS_COUNTRY ?? "NG").code,
         asset: "XLM", maxPerHarvest: 10, thresholdBps: 200,
         expiry: "2027-01-31", paused: false, taxRateBps: 1800, estCostBps: 60,
       },
@@ -45,7 +45,7 @@ export function seedState(): BookState {
       { id: "lot-002", asset: "XLM", amount: 500, costPerUnitUsd: 0.38, acquiredAt: "2026-10-02" },
     ],
     policy: {
-      country: countryMode(process.env.LOSSBOOK_COUNTRY ?? "OTHER").code,
+      country: countryMode(process.env.REBASIS_COUNTRY ?? "OTHER").code,
       asset: "XLM",
       maxPerHarvest: 1000,
       thresholdBps: 1000, // book only when down >= 10% vs cost
@@ -70,7 +70,7 @@ export async function loadState(): Promise<BookState> {
     return {
       lots: parsed.lots ?? seed.lots,
       policy: { ...(parsed.policy ?? seed.policy),
-        ...(process.env.LOSSBOOK_COUNTRY ? { country: countryMode(process.env.LOSSBOOK_COUNTRY).code } : {}) },
+        ...(process.env.REBASIS_COUNTRY ? { country: countryMode(process.env.REBASIS_COUNTRY).code } : {}) },
       runs: parsed.runs ?? [],
       harvestedKeys: parsed.harvestedKeys ?? [],
       lastRunAt: parsed.lastRunAt ?? parsed.runs?.at(-1)?.startedAt ?? null,

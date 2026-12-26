@@ -17,8 +17,8 @@ secret; you allowlist your site's origin in the dashboard).
 2. **Create project** → name it `Rebasis` → choose **AppKit / WalletConnect** (any web app type is fine).
 3. Copy the **Project ID** shown on the project page.
 4. In the project settings, allowlist the origin:
-   `https://lossbook-production.up.railway.app`
-5. Open https://railway.app → project **lossbook-stellar** → service **lossbook** → **Variables** → **New Variable**:
+   `https://rebasis-production.up.railway.app`
+5. Open https://railway.app → project **rebasis-stellar** → service **lossbook** → **Variables** → **New Variable**:
    - Name: `REOWN_PROJECT_ID`
    - Value: paste the project ID
 6. Click **Add**, then **Deploy** when Railway prompts.

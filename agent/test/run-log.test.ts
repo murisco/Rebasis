@@ -18,7 +18,7 @@ test("run log: mobile cards, no clipped wide table, plain reasons", () => {
   assert.match(html, /Buyback proof ↗/);
   // Stored old reasons are translated before display.
   assert.match(html, /No purchase is down/);
-  assert.ok(!html.includes("LOSSBOOK_DEMO_PRICE_USD"));
+  assert.ok(!html.includes("REBASIS_DEMO_PRICE_USD"));
   // Homepage stays clean as the log grows: latest 5, batches, harvest filter.
   assert.match(html, /const RUNS_PAGE = 5/);
   assert.match(html, /runsVisible \+= RUNS_BATCH/);
@@ -29,10 +29,10 @@ test("run log: mobile cards, no clipped wide table, plain reasons", () => {
 
 test("plain reasons: stored jargon and new decisions read clearly", () => {
   assert.equal(
-    plainReason("No FIFO lot is down at least 1000 bps vs cost at $0.26 (demo price (disclosed, LOSSBOOK_DEMO_PRICE_USD))."),
+    plainReason("No FIFO lot is down at least 1000 bps vs cost at $0.26 (demo price (disclosed, REBASIS_DEMO_PRICE_USD))."),
     "No purchase is down 10% or more at $0.26 demo price, so nothing to book.",
   );
-  assert.equal(plainPriceSource("demo price (disclosed, LOSSBOOK_DEMO_PRICE_USD)"), "demo price");
+  assert.equal(plainPriceSource("demo price (disclosed, REBASIS_DEMO_PRICE_USD)"), "demo price");
   const { lots, policy } = seedState();
   const d = evaluateHarvest(lots, policy, {
     asset: "XLM", priceUsd: 0.4, source: "demo price (disclosed)", fetchedAt: "2026-12-26T00:00:00Z",
@@ -40,8 +40,8 @@ test("plain reasons: stored jargon and new decisions read clearly", () => {
   assert.equal(d.reason, "No purchase is down 10% or more at $0.4 demo price, so nothing to book.");
   const run = {
     runId: "r1", startedAt: "2026-12-26T00:00:00Z",
-    price: { asset: "XLM", priceUsd: 0.26, source: "demo price (disclosed, LOSSBOOK_DEMO_PRICE_USD)", fetchedAt: "" },
-    decision: { action: "skip", reason: "No FIFO lot is down at least 1000 bps vs cost at $0.26 (demo price (disclosed, LOSSBOOK_DEMO_PRICE_USD)).", realisedLossUsd: 0 },
+    price: { asset: "XLM", priceUsd: 0.26, source: "demo price (disclosed, REBASIS_DEMO_PRICE_USD)", fetchedAt: "" },
+    decision: { action: "skip", reason: "No FIFO lot is down at least 1000 bps vs cost at $0.26 (demo price (disclosed, REBASIS_DEMO_PRICE_USD)).", realisedLossUsd: 0 },
     swap: null,
   } as unknown as RunRecord;
   const bar = chartData([run]).bars[0];

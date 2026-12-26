@@ -1,10 +1,11 @@
+import { normalizeEnv } from "./env.ts";
 /**
  * Network selection with a hard mainnet gate.
  *
  * Default is Stellar testnet. Mainnet requires ALL of:
- *   LOSSBOOK_NETWORK=mainnet
- *   LOSSBOOK_MAINNET=1            (explicit owner opt-in)
- *   LOSSBOOK_DATA_DIR containing "mainnet" (never reuse the demo/testnet book:
+ *   REBASIS_NETWORK=mainnet
+ *   REBASIS_MAINNET=1            (explicit owner opt-in)
+ *   REBASIS_DATA_DIR containing "mainnet" (never reuse the demo/testnet book:
  *     seeded demo lots must never be harvested against real funds)
  * and forbids a demo price. Caps are clamped tiny on mainnet regardless of
  * env: <=10 XLM per swap, <=1 live harvest/day.
@@ -30,21 +31,22 @@ export const MAINNET_XLM_SAC = "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EV
 export const MAINNET_USDC_SAC = "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75";
 
 export function networkConfig(env: NodeJS.ProcessEnv = process.env): NetworkConfig {
-  const requested = (env.LOSSBOOK_NETWORK ?? env.SOROSWAP_NETWORK ?? "testnet").toLowerCase();
+  normalizeEnv(env);
+  const requested = (env.REBASIS_NETWORK ?? env.SOROSWAP_NETWORK ?? "testnet").toLowerCase();
   if (requested !== "testnet" && requested !== "mainnet") {
-    throw new Error(`Refusing LOSSBOOK_NETWORK=${requested}: expected testnet or mainnet.`);
+    throw new Error(`Refusing REBASIS_NETWORK=${requested}: expected testnet or mainnet.`);
   }
   if (requested === "mainnet") {
-    if (env.LOSSBOOK_MAINNET !== "1") {
-      throw new Error("Refusing mainnet: set LOSSBOOK_MAINNET=1 as the explicit owner opt-in.");
+    if (env.REBASIS_MAINNET !== "1") {
+      throw new Error("Refusing mainnet: set REBASIS_MAINNET=1 as the explicit owner opt-in.");
     }
-    if (env.LOSSBOOK_DEMO_PRICE_USD) {
-      throw new Error("Refusing mainnet with LOSSBOOK_DEMO_PRICE_USD set: real funds need a real price.");
+    if (env.REBASIS_DEMO_PRICE_USD) {
+      throw new Error("Refusing mainnet with REBASIS_DEMO_PRICE_USD set: real funds need a real price.");
     }
-    const dir = env.LOSSBOOK_DATA_DIR ?? "";
+    const dir = env.REBASIS_DATA_DIR ?? "";
     if (!/mainnet/i.test(dir)) {
       throw new Error(
-        "Refusing mainnet without a separate mainnet data dir (LOSSBOOK_DATA_DIR must contain 'mainnet'): " +
+        "Refusing mainnet without a separate mainnet data dir (REBASIS_DATA_DIR must contain 'mainnet'): " +
           "the demo/testnet book with seeded lots must never run against real funds.",
       );
     }

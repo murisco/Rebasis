@@ -14,12 +14,12 @@ import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 
 const XLM = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 const USDC = process.env.SOROSWAP_ASSET_OUT ?? "CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F";
-const AMOUNT_XLM = Number(process.env.LOSSBOOK_SWAP_XLM ?? 10);
+const AMOUNT_XLM = Number(process.env.REBASIS_SWAP_XLM ?? 10);
 const BRIDGE = join(homedir(), "workspace/custom-connectors/custom.soroswap/bin/soroswap_api.py");
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function keypairFromIdentity(name) {
-  const toml = readFileSync(join(homedir(), ".config/stellar/identity", `lossbook-${name}.toml`), "utf8");
+  const toml = readFileSync(join(homedir(), ".config/stellar/identity", `rebasis-${name}.toml`), "utf8");
   const phrase = toml.match(/seed_phrase\s*=\s*"([^"]+)"/)[1];
   const seed = pbkdf2Sync(phrase.normalize("NFKD"), "mnemonic".normalize("NFKD"), 2048, 64, "sha512");
   let node = createHmac("sha512", "ed25519 seed").update(seed).digest();

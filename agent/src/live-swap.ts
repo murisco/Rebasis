@@ -1,9 +1,10 @@
+import { normalizeEnv } from "./env.ts";
 import type { RunRecord } from "./types.ts";
 import { networkConfig } from "./network.ts";
 
 /**
  * Live-swap guardrails for unattended Railway runs (testnet only).
- * Kill switch LOSSBOOK_LIVE_SWAP=1 enables; anything else = simulated.
+ * Kill switch REBASIS_LIVE_SWAP=1 enables; anything else = simulated.
  * Enabled but misconfigured = fail-closed SKIP (loss NOT booked), never crash.
  * Caps: max XLM per swap, max live harvests/day (UTC), min agent reserve.
  */
@@ -15,18 +16,19 @@ export interface LiveSwapSettings {
 }
 
 export function liveSwapSettings(env: NodeJS.ProcessEnv = process.env): LiveSwapSettings {
+  normalizeEnv(env);
   const num = (v: string | undefined, dflt: number) => {
     const n = Number(v);
     return Number.isFinite(n) && n > 0 ? n : dflt;
   };
   const net = networkConfig(env);
   return {
-    enabled: env.LOSSBOOK_LIVE_SWAP === "1",
+    enabled: env.REBASIS_LIVE_SWAP === "1",
     // Hard clamps: mainnet can never exceed 10 XLM/swap or 1 harvest/day,
     // whatever the env says.
-    maxSwapXlm: Math.min(num(env.LOSSBOOK_MAX_SWAP_XLM, 10), net.maxSwapXlmCap),
-    dailyCap: Math.min(Math.floor(num(env.LOSSBOOK_MAX_LIVE_HARVESTS_PER_DAY, 4)), net.dailyHarvestCap),
-    minReserveXlm: num(env.LOSSBOOK_MIN_AGENT_RESERVE_XLM, 5),
+    maxSwapXlm: Math.min(num(env.REBASIS_MAX_SWAP_XLM, 10), net.maxSwapXlmCap),
+    dailyCap: Math.min(Math.floor(num(env.REBASIS_MAX_LIVE_HARVESTS_PER_DAY, 4)), net.dailyHarvestCap),
+    minReserveXlm: num(env.REBASIS_MIN_AGENT_RESERVE_XLM, 5),
   };
 }
 

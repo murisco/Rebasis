@@ -1,3 +1,4 @@
+import "../agent/src/env.ts";
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage } from "node:http";
 import { dirname, join } from "node:path";
@@ -91,7 +92,7 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (url.pathname === "/api/demo/run" && req.method === "POST") {
-      process.env.LOSSBOOK_DEMO_PRICE_USD = process.env.LOSSBOOK_DEMO_PRICE_USD ?? "0.30";
+      process.env.REBASIS_DEMO_PRICE_USD = process.env.REBASIS_DEMO_PRICE_USD ?? "0.30";
       const { runOnce } = await import("../agent/src/run-once.ts");
       const record = await runOnce("demo");
       sendJson(res, 200, record);
@@ -235,7 +236,7 @@ const server = createServer(async (req, res) => {
 server.listen(port, "0.0.0.0", () => console.log(`Rebasis dashboard: http://0.0.0.0:${port}`));
 
 // On Railway (single service) run the 30-minute agent scheduler in-process.
-if (process.env.LOSSBOOK_RUN_AGENT === "1") {
+if (process.env.REBASIS_RUN_AGENT === "1") {
   const { runScheduler } = await import("../agent/src/scheduler.ts");
   runScheduler().catch((err) => console.error(`[agent] scheduler failed: ${(err as Error).message}`));
 }

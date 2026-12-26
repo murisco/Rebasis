@@ -5,7 +5,7 @@
 // passphrase and RPC URL are hardcoded and asserted before any submission.
 //
 // Identities are read from the stellar CLI identity files outside the repo
-// (~/.config/stellar/identity/lossbook-{owner,agent}.toml, seed_phrase) and
+// (~/.config/stellar/identity/rebasis-{owner,agent}.toml, seed_phrase) and
 // derived with SEP-0005 (m/44'/148'/0'). Secrets never leave this process.
 //
 // Usage: node scripts/deploy-testnet.mjs [--force]
@@ -44,7 +44,7 @@ const USDC = process.env.SOROSWAP_ASSET_OUT ?? "CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4G
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const wasmPath = join(
   root,
-  "contracts/lossbook-vault/target/wasm32v1-none/release/lossbook_vault.wasm",
+  "contracts/rebasis-vault/target/wasm32v1-none/release/rebasis_vault.wasm",
 );
 const deploymentPath = join(root, "data/deployment-testnet.json");
 
@@ -58,8 +58,8 @@ if (existsSync(deploymentPath) && !process.argv.includes("--force")) {
 // SEP-0005 key derivation from a BIP39 seed phrase (SLIP-0010 ed25519).
 function keypairFromIdentity(name) {
   const path =
-    process.env[`LOSSBOOK_${name.toUpperCase()}_IDENTITY`] ??
-    join(homedir(), ".config/stellar/identity", `lossbook-${name}.toml`);
+    process.env[`REBASIS_${name.toUpperCase()}_IDENTITY`] ??
+    join(homedir(), ".config/stellar/identity", `rebasis-${name}.toml`);
   const toml = readFileSync(path, "utf8");
   const match = toml.match(/seed_phrase\s*=\s*"([^"]+)"/);
   if (!match) throw new Error(`No seed_phrase in identity file for ${name}`);

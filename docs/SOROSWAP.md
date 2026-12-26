@@ -44,8 +44,8 @@ USDC; the loss is **not** booked in the run log unless execution succeeded
 | `SOROSWAP_ASSET_IN` | Testnet XLM SAC. Default `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`. |
 | `SOROSWAP_ASSET_OUT` | Testnet USDC/test-token `C...` address. **No safe hardcoded default** — testnet resets change addresses. Resolve via `GET /api/tokens` (see `fetchTestnetDirectory`) / faucet.soroswap.finance, then pin here. |
 | `SOROSWAP_SLIPPAGE_BPS` | Slippage tolerance, default 50. |
-| `LOSSBOOK_AGENT_PUBLIC` / `LOSSBOOK_AGENT_SECRET` | Testnet agent `G...` account that signs. Secret in env/secret store only. |
-| `LOSSBOOK_LIVE_SWAP` | `1` executes on testnet. Anything else = **dry-run (default)**: quote both legs, sign/send nothing. |
+| `REBASIS_AGENT_PUBLIC` / `REBASIS_AGENT_SECRET` | Testnet agent `G...` account that signs. Secret in env/secret store only. |
+| `REBASIS_LIVE_SWAP` | `1` executes on testnet. Anything else = **dry-run (default)**: quote both legs, sign/send nothing. |
 
 `SOROSWAP_NETWORK` is pinned: anything but `testnet` throws. Omitting
 `?network=` on the API means mainnet, so the adapter always sends it.
@@ -76,7 +76,7 @@ Mainnet is disabled in this build.
 2. Resolve testnet token/router addresses (`fetchTestnetDirectory` or
    `GET /api/tokens`, `GET /api/testnet/router`); pin `SOROSWAP_ASSET_OUT`.
 3. Fund agent account (Friendbot), add USDC trustline, mint test tokens.
-4. `LOSSBOOK_LIVE_SWAP=1 npm run agent:once` with a seeded loss; record
+4. `REBASIS_LIVE_SWAP=1 npm run agent:once` with a seeded loss; record
    sell/rebuy tx hashes in README proof table and the run log.
 
 

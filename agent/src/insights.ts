@@ -110,7 +110,7 @@ export function chartData(runs: RunRecord[], missedRuns = 0) {
       startedAt: r.startedAt,
       kind: r.decision.action === "harvest" ? "harvest" : "checked",
       decision: r.decision.action,
-      lossBookedUsd: r.decision.action === "harvest" ? r.decision.realisedLossUsd : 0,
+      bookedLossUsd: r.decision.action === "harvest" ? r.decision.realisedLossUsd : 0,
       priceUsd: r.price.priceUsd,
       priceSource: plainPriceSource(r.price.source),
       swapMode: r.swap?.mode ?? null,

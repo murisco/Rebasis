@@ -14,12 +14,12 @@ No mainnet deploy, signing, or spend has happened. This is the gated plan.
 - Base fee 100 stroops; Soroban invoke fees are small (<0.1 XLM each expected).
 
 ## Code gate (done, tests 46/46, default OFF)
-`agent/src/network.ts`: mainnet requires `LOSSBOOK_NETWORK=mainnet` +
-`LOSSBOOK_MAINNET=1` + separate `LOSSBOOK_DATA_DIR` containing "mainnet" +
+`agent/src/network.ts`: mainnet requires `REBASIS_NETWORK=mainnet` +
+`REBASIS_MAINNET=1` + separate `REBASIS_DATA_DIR` containing "mainnet" +
 no demo price. Caps clamp to **10 XLM/swap, 1 harvest/day** whatever env says.
 Mainnet seed book is **empty** (no demo lots), policy max 10 XLM, threshold 2%.
 Soroswap/price/live-swap paths are network-aware; kill switch unchanged
-(`LOSSBOOK_LIVE_SWAP=1`).
+(`REBASIS_LIVE_SWAP=1`).
 
 ## Honest-loss rule (non-negotiable)
 Never fabricate a cost basis. Two honest routes:
@@ -56,7 +56,7 @@ Railway variables / secure storage, never chat or git.
 3. Agent account USDC trustline (one signed changeTrust, 0.5 XLM reserve).
 4. Deploy: upload WASM → Opeyemi creates+initializes his vault in Varial
    (mainnet) → deposit 10 → record real lot → enable agent with caps.
-5. Watch first runs; kill switch = `LOSSBOOK_LIVE_SWAP=0` + vault pause.
+5. Watch first runs; kill switch = `REBASIS_LIVE_SWAP=0` + vault pause.
 6. Update site/README/submission: mainnet proof hashes + testnet history,
    honest limits (testnet swap directly from vault proven 2026-12-26; mainnet not launched; not tax advice).
 

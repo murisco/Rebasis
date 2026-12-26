@@ -1,3 +1,4 @@
+import { normalizeEnv } from "./env.ts";
 import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import { networkConfig } from "./network.ts";
 
@@ -29,7 +30,7 @@ import { networkConfig } from "./network.ts";
  * - 409 on build = stale quote: quote again. otherAmountThreshold is the
  *   minimum output the signer accepts (slippage guard).
  *
- * Safety: dry-run is the DEFAULT. A live swap needs LOSSBOOK_LIVE_SWAP=1 plus
+ * Safety: dry-run is the DEFAULT. A live swap needs REBASIS_LIVE_SWAP=1 plus
  * SOROSWAP_API_KEY plus a signer secret in env. Nothing here touches mainnet:
  * network is pinned to testnet unless SOROSWAP_NETWORK is explicitly set, and
  * even then this build refuses mainnet (see assertTestnet).
@@ -41,7 +42,7 @@ export interface SoroswapConfig {
   apiBase: string;
   network: "testnet" | "mainnet";
   apiKey: string | null;
-  /** true unless LOSSBOOK_LIVE_SWAP=1 — quote/build only, never sign/send. */
+  /** true unless REBASIS_LIVE_SWAP=1 — quote/build only, never sign/send. */
   dryRun: boolean;
   slippageBps: number;
   /** C... contract addresses on testnet. XLM SAC is well-known; USDC test
@@ -54,6 +55,7 @@ export interface SoroswapConfig {
 export const TESTNET_XLM_SAC = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 
 export function soroswapConfig(env: NodeJS.ProcessEnv = process.env): SoroswapConfig {
+  normalizeEnv(env);
   // Mainnet only via the hard gate in network.ts (explicit opt-in, separate
   // mainnet data dir, no demo price). Default stays testnet.
   const net = networkConfig(env);
@@ -61,11 +63,11 @@ export function soroswapConfig(env: NodeJS.ProcessEnv = process.env): SoroswapCo
     apiBase: env.SOROSWAP_API_BASE ?? "https://api.soroswap.finance",
     network: net.network,
     apiKey: env.SOROSWAP_API_KEY ?? null,
-    dryRun: env.LOSSBOOK_LIVE_SWAP !== "1",
+    dryRun: env.REBASIS_LIVE_SWAP !== "1",
     slippageBps: Number(env.SOROSWAP_SLIPPAGE_BPS ?? 50),
     assetIn: env.SOROSWAP_ASSET_IN ?? net.xlmSac,
     assetOut: env.SOROSWAP_ASSET_OUT ?? net.usdcSac,
-    from: env.LOSSBOOK_AGENT_PUBLIC ?? null,
+    from: env.REBASIS_AGENT_PUBLIC ?? null,
   };
 }
 
@@ -211,7 +213,7 @@ export interface HarvestSwapResult {
 /**
  * Round-trip harvest swap: asset -> USDC -> asset.
  * Dry-run (default): quotes both legs, signs/sends nothing.
- * Live (LOSSBOOK_LIVE_SWAP=1 + API key + agent secret in env): quote -> build
+ * Live (REBASIS_LIVE_SWAP=1 + API key + agent secret in env): quote -> build
  * -> sign -> send for the sell leg, then the same for the rebuy leg spending
  * the actual proceeds. Legs are sequential on purpose: the rebuy amount is
  * only known after the sell settles. If the rebuy fails, the position sits in
@@ -252,9 +254,9 @@ export async function executeHarvestSwap(
     };
   }
 
-  const secret = args.signerSecret ?? process.env.LOSSBOOK_AGENT_SECRET ?? null;
+  const secret = args.signerSecret ?? process.env.REBASIS_AGENT_SECRET ?? null;
   if (!secret || !cfg.from) {
-    throw new Error("Live swap needs LOSSBOOK_AGENT_SECRET and LOSSBOOK_AGENT_PUBLIC in env (testnet agent account).");
+    throw new Error("Live swap needs REBASIS_AGENT_SECRET and REBASIS_AGENT_PUBLIC in env (testnet agent account).");
   }
   // Build immediately after quoting: Soroban XDR is valid ~180 seconds.
   const sellXdr = await buildSwapXdr(cfg, sellQuote, cfg.from, fetchFn);
@@ -332,8 +334,8 @@ export async function executeSwapLeg(
       note: `Dry-run ${args.leg} leg quoted, nothing signed or sent.`,
     };
   }
-  const secret = args.signerSecret ?? process.env.LOSSBOOK_AGENT_SECRET ?? null;
-  if (!secret || !cfg.from) throw new Error("Live swap needs LOSSBOOK_AGENT_SECRET and LOSSBOOK_AGENT_PUBLIC in env (testnet agent account).");
+  const secret = args.signerSecret ?? process.env.REBASIS_AGENT_SECRET ?? null;
+  if (!secret || !cfg.from) throw new Error("Live swap needs REBASIS_AGENT_SECRET and REBASIS_AGENT_PUBLIC in env (testnet agent account).");
   const xdr = await buildSwapXdr(cfg, quote, cfg.from, fetchFn);
   const sent = await sendSignedXdr(cfg, signSwapXdr(xdr, secret, cfg.network), fetchFn);
   return {

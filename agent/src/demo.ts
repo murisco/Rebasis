@@ -1,3 +1,4 @@
+import "./env.ts";
 import { rm } from "node:fs/promises";
 import { runOnce } from "./run-once.ts";
 import { runLogPath, taxCsvPath } from "./store.ts";
@@ -8,7 +9,7 @@ import { runLogPath, taxCsvPath } from "./store.ts";
  * (down ~29% on the first lot), runs the agent once, and anchors the proof
  * hash on Stellar testnet via a throwaway Friendbot account.
  */
-process.env.LOSSBOOK_DEMO_PRICE_USD = process.env.LOSSBOOK_DEMO_PRICE_USD ?? "0.30";
+process.env.REBASIS_DEMO_PRICE_USD = process.env.REBASIS_DEMO_PRICE_USD ?? "0.30";
 await rm(runLogPath, { force: true }); // fresh seeded book for a clean demo
 
 const record = await runOnce("demo");

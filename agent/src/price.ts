@@ -12,7 +12,7 @@ const COINGECKO_IDS: Record<string, string> = {
  * can show where each number came from. Demo price is explicit and disclosed.
  *
  * Fallback chain (fail closed — no valid price, no harvest):
- *   1. disclosed demo price (LOSSBOOK_DEMO_PRICE_USD), judges only
+ *   1. disclosed demo price (REBASIS_DEMO_PRICE_USD), judges only
  *   2. CoinGecko public API
  *   3. Soroswap GET /price?network=testnet (needs SOROSWAP_API_KEY + asset C...)
  * If every source fails, fetchPrice throws and the agent skips the run.
@@ -34,7 +34,7 @@ export async function fetchPriceWithSources(asset: string, sources: PriceSource[
 }
 
 const demoSource: PriceSource = async (asset) => {
-  const demoPrice = process.env.LOSSBOOK_DEMO_PRICE_USD;
+  const demoPrice = process.env.REBASIS_DEMO_PRICE_USD;
   if (!demoPrice) throw new Error("demo price not set");
   return {
     asset,

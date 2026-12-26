@@ -30,7 +30,7 @@ export interface VaultSwapResult {
 }
 
 function agentKeypair(): Keypair {
-  const secret = process.env.LOSSBOOK_AGENT_SECRET;
+  const secret = process.env.REBASIS_AGENT_SECRET;
   if (!secret) throw new Error("agent secret not configured for vault swap");
   return Keypair.fromSecret(secret);
 }
@@ -47,7 +47,7 @@ async function simulate(server: rpc.Server, source: string, op: xdr.Operation) {
 export async function routerQuoteOut(
   amountIn: bigint, tokenIn: string, tokenOut: string,
   router = process.env.SOROSWAP_ROUTER ?? TESTNET_ROUTER,
-  source = process.env.LOSSBOOK_AGENT_PUBLIC ?? "GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF",
+  source = process.env.REBASIS_AGENT_PUBLIC ?? "GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF",
 ): Promise<bigint> {
   const server = new rpc.Server(RPC_URL);
   const path = xdr.ScVal.scvVec([new Address(tokenIn).toScVal(), new Address(tokenOut).toScVal()]);
@@ -77,7 +77,7 @@ async function submit(server: rpc.Server, kp: Keypair, op: xdr.Operation, label:
 
 export async function executeVaultHarvestSwap(args: {
   contractId: string; depositor: string; amountXlm: number; sellOnly: boolean;
-  lossBookedUsd: number; priceUsd: number; lotRef: string; slippageBps?: number;
+  bookedLossUsd: number; priceUsd: number; lotRef: string; slippageBps?: number;
 }): Promise<VaultSwapResult> {
   const kp = agentKeypair();
   const router = process.env.SOROSWAP_ROUTER ?? TESTNET_ROUTER;
@@ -100,7 +100,7 @@ export async function executeVaultHarvestSwap(args: {
     nativeToScVal(minXlmBack, { type: "i128" }),
     nativeToScVal(deadline, { type: "u64" }),
     nativeToScVal(args.sellOnly, { type: "bool" }),
-    nativeToScVal(stroops(args.lossBookedUsd), { type: "i128" }),
+    nativeToScVal(stroops(args.bookedLossUsd), { type: "i128" }),
     nativeToScVal(stroops(args.priceUsd), { type: "i128" }),
     nativeToScVal(args.lotRef.slice(0, 9), { type: "symbol" }));
   const { hash, returnValue } = await submit(server, kp, op, "vault harvest_swap");

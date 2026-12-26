@@ -1037,7 +1037,7 @@
     document.querySelectorAll("[data-bar]").forEach((el) => el.addEventListener("click", () => {
       const b = bars[Number(el.dataset.bar)];
       $("chartDetail").innerHTML = "<strong>" + esc(fmtTime(b.startedAt)) + " UTC — " + esc(b.decision.toUpperCase()) + "</strong> · price $" +
-        esc(b.priceUsd) + " (" + esc(plainPriceSource(b.priceSource)) + ")" + (b.lossBookedUsd ? " · loss booked " + money(b.lossBookedUsd) : "") +
+        esc(b.priceUsd) + " (" + esc(plainPriceSource(b.priceSource)) + ")" + (b.bookedLossUsd ? " · loss booked " + money(b.bookedLossUsd) : "") +
         (b.swapMode ? " · " + esc(plainSwapLabel({ swap: { mode: b.swapMode }, decision: {} })) : "") + "<br>" + esc(plainReasonText(b.reason));
     }));
     // Explanation + budget
@@ -1304,7 +1304,10 @@
       $("holdingsNote").textContent = "Auto-read from Horizon testnet. Amount prefilled from your XLM balance — just add what you paid per XLM.";
     } catch (e) { $("holdingsBox").hidden = true; }
   }
-  function myVaultId() { try { return localStorage.getItem("lossbook-my-vault"); } catch { return null; } }
+  // Rebasis localStorage keys, migrating pre-rename lossbook-* values once.
+  function lsGet(key) { try { let v = localStorage.getItem("rebasis-" + key); if (v === null) { v = localStorage.getItem("lossbook-" + key); if (v !== null) { localStorage.setItem("rebasis-" + key, v); localStorage.removeItem("lossbook-" + key); } } return v; } catch { return null; } }
+  function lsSet(key, value) { try { localStorage.setItem("rebasis-" + key, value); localStorage.removeItem("lossbook-" + key); } catch {} }
+  function myVaultId() { try { return lsGet("my-vault"); } catch { return null; } }
   function renderMyVaultNote() {
     const id = myVaultId();
     $("myVaultNote").innerHTML = id
@@ -1314,7 +1317,7 @@
   }
   document.addEventListener("click", (e) => {
     if (e.target && e.target.id === "legacyVaultBtn") {
-      try { localStorage.setItem("lossbook-my-vault", "CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI"); } catch {}
+      try { lsSet("my-vault", "CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI"); } catch {}
       renderMyVaultNote(); refreshVault();
       announceResult("Previous vault selected — your deposit there is shown above and Withdraw my deposit takes it back to your wallet. Create a fresh vault (v3) for direct-from-vault swaps.", false);
     }
@@ -1493,7 +1496,7 @@
         ? "🤖 <strong>Agent would HARVEST:</strong> loss passes the 10% threshold and estimated benefit " + money(estBenefit) + " beats est. costs " + money(estCost) + ". Loss booked, coin kept, new basis " + money(price) + "/XLM."
         : "🤖 <strong>Agent would SKIP for now:</strong> " + (pnl >= 0 ? "no loss to book." : lossBps < 1000 ? "loss is under the 10% threshold." : "estimated benefit does not beat swap costs yet."));
   }
-  function savedLot() { try { return JSON.parse(localStorage.getItem("lossbook-lot") || "null"); } catch { return null; } }
+  function savedLot() { try { return JSON.parse(lsGet("lot") || "null"); } catch { return null; } }
   function renderMonitor(reg) {
     if (!reg) { $("monitorTitle").textContent = "Not registered yet"; return; }
     $("monitorTitle").textContent = "👁 " + (reg.label || "Monitoring your vault");
@@ -1538,12 +1541,12 @@
     e.preventDefault();
     const amount = Number($("lotAmount").value), cost = Number($("lotCost").value), date = $("lotDate").value;
     if (!(amount > 0) || !(cost > 0) || !date) return;
-    try { localStorage.setItem("lossbook-lot", JSON.stringify({ amount, cost, date })); } catch {}
+    try { lsSet("lot", JSON.stringify({ amount, cost, date })); } catch {}
     previewLot(amount, cost, date);
     await registerMonitoring();
   });
   try {
-    const saved = JSON.parse(localStorage.getItem("lossbook-lot") || "null");
+    const saved = JSON.parse(lsGet("lot") || "null");
     if (saved) { $("lotAmount").value = saved.amount; $("lotCost").value = saved.cost; $("lotDate").value = saved.date; previewLot(saved.amount, saved.cost, saved.date); }
   } catch {}
 
@@ -1582,7 +1585,7 @@
   }
   function applyCountry() {
     $("countryNote").textContent = COUNTRY_NOTES[selectedCountry()] || COUNTRY_NOTES.OTHER;
-    try { localStorage.setItem("lossbook-country", selectedCountry()); } catch {}
+    try { lsSet("country", selectedCountry()); } catch {}
     loadSimulator();
     if (window.__demoPrice) {
       const a = Number($("lotAmount").value), c = Number($("lotCost").value), d = $("lotDate").value;
@@ -1590,7 +1593,7 @@
     }
   }
   try {
-    const savedCountry = localStorage.getItem("lossbook-country");
+    const savedCountry = lsGet("country");
     if (savedCountry && COUNTRY_NOTES[savedCountry]) $("countrySelect").value = savedCountry;
   } catch {}
   $("countrySelect").addEventListener("change", applyCountry);
@@ -1935,7 +1938,7 @@
       const contractId = created.build.contractId;
       walletMsg("Vault contract created. Now approve initialize (capped policy: max 100 XLM/harvest, ≥10% loss, agent permission)…");
       await buildSignSubmit("/api/vault/initialize/build", { address: wallet.address, contractId }, "initialize your vault");
-      try { localStorage.setItem("lossbook-my-vault", contractId); } catch {}
+      try { lsSet("my-vault", contractId); } catch {}
       announceResult("🏦 Your vault is live: <a href=\"https://stellar.expert/explorer/testnet/contract/" + esc(contractId) + "\" target=\"_blank\" rel=\"noreferrer\">" + esc(contractId.slice(0, 8)) + "…" + esc(contractId.slice(-6)) + " ↗</a> You are the owner — deposits and pause now target your vault.",
         "🏦 Your own vault is live on testnet.", "ok");
       await Promise.all([refreshVault(), fetchWalletBalance(wallet.address)]);

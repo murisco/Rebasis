@@ -1,3 +1,4 @@
+import "./env.ts";
 import { createHash } from "node:crypto";
 import { applyHarvest, evaluateHarvest } from "./fifo.ts";
 import { fetchPrice } from "./price.ts";
@@ -69,7 +70,7 @@ export async function runOnce(mode: "demo" | "live-testnet" | "live-mainnet"): P
       lotAmountXlm: decision.amount,
       runs: state.runs,
       hasApiKey: Boolean(cfg.apiKey),
-      hasAgentSecret: Boolean(process.env.LOSSBOOK_AGENT_SECRET),
+      hasAgentSecret: Boolean(process.env.REBASIS_AGENT_SECRET),
       hasAssetOut: Boolean(cfg.assetOut),
       hasAgentPublic: Boolean(cfg.from),
       agentBalanceXlm: balance,
@@ -81,13 +82,13 @@ export async function runOnce(mode: "demo" | "live-testnet" | "live-mainnet"): P
       try {
         // Direct from the shared vault (v3) when configured; the seeded
         // lots belong to the vault owner depositor.
-        const vaultId = process.env.LOSSBOOK_VAULT_CONTRACT_ID;
-        const owner = process.env.LOSSBOOK_VAULT_OWNER ?? "GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP";
-        if (vaultId && process.env.LOSSBOOK_DIRECT_VAULT_SWAP !== "0") {
+        const vaultId = process.env.REBASIS_VAULT_CONTRACT_ID;
+        const owner = process.env.REBASIS_VAULT_OWNER ?? "GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP";
+        if (vaultId && process.env.REBASIS_DIRECT_VAULT_SWAP !== "0") {
           const scale = decision.amount > 0 ? plan.swapAmountXlm / decision.amount : 1;
           const r = await executeVaultHarvestSwap({ contractId: vaultId, depositor: owner,
             amountXlm: plan.swapAmountXlm, sellOnly: decision.rebuyMode === "delayed-31d",
-            lossBookedUsd: decision.realisedLossUsd * scale, priceUsd: price.priceUsd,
+            bookedLossUsd: decision.realisedLossUsd * scale, priceUsd: price.priceUsd,
             lotRef: key ?? "seeded" });
           swap = { mode: "live-testnet", sellTxHash: r.txHash,
             rebuyTxHash: decision.rebuyMode === "delayed-31d" ? null : r.txHash,
@@ -135,7 +136,7 @@ export async function runOnce(mode: "demo" | "live-testnet" | "live-mainnet"): P
   };
 
   try {
-    if (process.env.LOSSBOOK_SKIP_ANCHOR === "1") throw new Error("anchoring skipped (LOSSBOOK_SKIP_ANCHOR=1)");
+    if (process.env.REBASIS_SKIP_ANCHOR === "1") throw new Error("anchoring skipped (REBASIS_SKIP_ANCHOR=1)");
     const proof = await Promise.race([
       anchorRunProof(record),
       new Promise<never>((_, reject) =>

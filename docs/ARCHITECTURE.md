@@ -2,7 +2,7 @@
 
 ## Components
 
-1. **Soroban vault** (`contracts/lossbook-vault`)
+1. **Soroban vault** (`contracts/rebasis-vault`)
    - Depositors fund the asset token (SAC); each deposit is credited to its sender in a per-depositor ledger (`depositor_balance` / `withdraw_own`, works while paused, cannot exceed own credit).
    - Policy = one capped permission: agent address, max amount per harvest,
      minimum loss threshold (bps), expiry. Owner can pause and withdraw only own credit plus unallocated funds — never another depositor's credit.
@@ -19,7 +19,7 @@
      price, no harvest. Every quote carries its source.
    - `soroswap.ts` — Soroswap Aggregator API adapter: quote → build → sign
      → send on testnet, dry-run by default, live only with
-     `LOSSBOOK_LIVE_SWAP=1` + API key + agent secret in env. Mainnet is
+     `REBASIS_LIVE_SWAP=1` + API key + agent secret in env. Mainnet is
      refused in code. See `docs/SOROSWAP.md`.
    - `scheduler.ts` — `npm run agent`: 30-minute loop, run-log append,
      missed-run detection, overlap guard. `run-once.ts` adds an

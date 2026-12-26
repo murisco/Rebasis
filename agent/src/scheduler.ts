@@ -1,9 +1,10 @@
+import { normalizeEnv } from "./env.ts";
 import { runOnce } from "./run-once.ts";
 import { loadState, saveState } from "./store.ts";
 
 /**
  * 30-minute agent loop (`npm run agent`).
- * - Runs immediately, then every LOSSBOOK_INTERVAL_MINUTES (default 30).
+ * - Runs immediately, then every REBASIS_INTERVAL_MINUTES (default 30).
  * - Appends every run to the public run log (data/run-log.json) via runOnce.
  * - Missed-run detection: on startup and each tick, gaps longer than one
  *   interval are counted into state.missedRuns and logged — the proof page
@@ -17,7 +18,8 @@ import { loadState, saveState } from "./store.ts";
 export const DEFAULT_INTERVAL_MS = 30 * 60 * 1000;
 
 export function intervalMs(env: NodeJS.ProcessEnv = process.env): number {
-  const mins = Number(env.LOSSBOOK_INTERVAL_MINUTES ?? 30);
+  normalizeEnv(env);
+  const mins = Number(env.REBASIS_INTERVAL_MINUTES ?? 30);
   return Number.isFinite(mins) && mins > 0 ? mins * 60 * 1000 : DEFAULT_INTERVAL_MS;
 }
 
@@ -32,7 +34,7 @@ export function missedRunsBetween(lastRunAt: string | null, now: Date, interval:
 export async function tick(now: Date = new Date()): Promise<void> {
   const before = await loadState();
   const missed = missedRunsBetween(before.lastRunAt, now, intervalMs());
-  const record = await runOnce(process.env.LOSSBOOK_DEMO_PRICE_USD ? "demo" : process.env.LOSSBOOK_NETWORK === "mainnet" ? "live-mainnet" : "live-testnet");
+  const record = await runOnce(process.env.REBASIS_DEMO_PRICE_USD ? "demo" : process.env.REBASIS_NETWORK === "mainnet" ? "live-mainnet" : "live-testnet");
   if (missed > 0) {
     const state = await loadState();
     state.missedRuns = (state.missedRuns ?? 0) + missed;

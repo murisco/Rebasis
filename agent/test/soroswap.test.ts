@@ -52,8 +52,8 @@ test("config defaults to dry-run testnet and refuses mainnet", () => {
   assert.equal(c.dryRun, true);
   assert.equal(c.network, "testnet");
   assert.equal(c.assetIn, TESTNET_XLM_SAC);
-  assert.equal(soroswapConfig({ LOSSBOOK_LIVE_SWAP: "1" } as NodeJS.ProcessEnv).dryRun, false);
-  assert.throws(() => soroswapConfig({ SOROSWAP_NETWORK: "mainnet" } as NodeJS.ProcessEnv), /LOSSBOOK_MAINNET=1/);
+  assert.equal(soroswapConfig({ REBASIS_LIVE_SWAP: "1" } as NodeJS.ProcessEnv).dryRun, false);
+  assert.throws(() => soroswapConfig({ SOROSWAP_NETWORK: "mainnet" } as NodeJS.ProcessEnv), /REBASIS_MAINNET=1/);
 });
 
 test("quote posts EXACT_IN, soroswap protocol, ?network=testnet, bearer key", async () => {
