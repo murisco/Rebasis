@@ -71,3 +71,43 @@ test("premium hero + selected logo B (loop R)", async () => {
   assert.match(html, /connectBtnHero/);
   assert.match(html, /prefers-reduced-motion: reduce/);
 });
+
+test("Try demo run is visible on mobile: scrolls to simulator and reports progress/result", () => {
+  // In-view panel with plain status, progress and result (never silent).
+  assert.match(html, /id="demoRunPanel" aria-live="polite"/);
+  assert.match(html, /id="demoRunStatus" role="status"/);
+  assert.match(html, /id="demoRunProgress"/);
+  assert.match(html, /id="demoRunResult"/);
+  assert.match(html, /Check → Sell → Buy back → Record/);
+  // Tap immediately changes the button, scrolls the simulator into view,
+  // forces reveal cards visible, and toasts so the tap always answers.
+  assert.match(html, /btn\.textContent = "⏳ Running demo…"/);
+  assert.match(html, /\$\("simSteps"\)\.scrollIntoView\(\{ behavior: reduceMotion \? "auto" : "smooth", block: "center" \}\)/);
+  assert.match(html, /section\.querySelectorAll\("\.reveal"\)\.forEach\(\(el\) => el\.classList\.add\("in"\)\)/);
+  assert.match(html, /Demo running — watch Check → Sell → Buy back → Record/);
+  // Sequence runs in the simulator with per-step plain progress, awaited.
+  assert.match(html, /await animateSteps\("simSteps", harvest, \{/);
+  assert.match(html, /1\/4 Checking sample wallets/);
+  assert.match(html, /2\/4 Selling the losing slice/);
+  assert.match(html, /3\/4 Buying the same coin straight back/);
+  assert.match(html, /4\/4 Recording the loss/);
+  assert.match(html, /progress\.style\.width = Math\.round\(\(\(k \+ 1\) \/ total\) \* 100\) \+ "%"/);
+  // Plain result + replay state; errors also explain and offer replay.
+  assert.match(html, /✅ Demo done\./);
+  assert.match(html, /Simulated only — nothing was sent/);
+  assert.match(html, /btn\.textContent = "↻ Replay demo run"/);
+  assert.match(html, /Demo could not finish\./);
+  assert.match(html, /aria-busy/);
+  assert.match(html, /id="demoReplayBtn"/);
+  assert.match(html, /\$\("demoReplayBtn"\)\.addEventListener\("click", \(\) => \$\("run"\)\.click\(\)\)/);
+  // Demo uses the no-wallet simulator, not a state-mutating agent run.
+  assert.match(html, /loadSimulator\(\{ animate: false, throwOnError: true \}\)/);
+  assert.ok(!html.includes('fetch("/api/demo/run"'), "demo tap must not silently mutate agent state");
+  // Per-container step timers: hero/simulator animations cannot cancel
+  // each other, and a country-change reload cannot hijack a running demo.
+  assert.match(html, /const stepTimers = new Map\(\)/);
+  assert.match(html, /options\.animate !== false && !demoRunning/);
+  // Mobile: steps form a readable 2x2 grid and the section clears the header.
+  assert.match(html, /#simulate\{scroll-margin-top:92px\}/);
+  assert.match(html, /@media \(max-width:560px\)\{#simulate \.flow-steps\{display:grid;grid-template-columns:1fr 1fr\}/);
+});

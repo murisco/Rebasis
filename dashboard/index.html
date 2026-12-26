@@ -429,6 +429,20 @@
   .flow-steps .fstep.done{color:#b8f5dd;border-color:rgba(46,230,168,.55)}
   .flow-steps .fstep.done::before{content:"✓"}
   .flow-steps .fstep.skipped{opacity:.45;text-decoration:line-through}
+  #simulate{scroll-margin-top:92px}
+  .demo-run-panel{margin-top:16px;border:1px solid rgba(94,234,212,.28);border-radius:16px;padding:14px 15px;background:linear-gradient(145deg,rgba(25,200,216,.10),rgba(5,11,20,.55));transition:border-color .25s ease,box-shadow .25s ease}
+  .demo-run-panel.running{border-color:rgba(46,230,168,.65);box-shadow:0 0 0 1px rgba(46,230,168,.14),0 16px 38px rgba(0,0,0,.28)}
+  .demo-run-panel.done{border-color:rgba(46,230,168,.55)}
+  .demo-run-panel.err{border-color:rgba(255,107,107,.65)}
+  .demo-run-kicker{color:var(--teal);font-size:11px;font-weight:850;letter-spacing:.13em;text-transform:uppercase}
+  .demo-run-status{margin:6px 0 0;color:var(--text);font-size:16px;font-weight:800;line-height:1.45}
+  .demo-run-result{margin:8px 0 0;color:var(--muted);line-height:1.6}
+  .demo-run-result:empty{display:none}
+  .demo-replay{margin-top:13px;width:100%;justify-content:center}
+  .demo-replay[hidden]{display:none}
+  .demo-progress{height:8px;margin-top:12px;overflow:hidden;border-radius:999px;background:rgba(148,197,255,.14)}
+  .demo-progress i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(92deg,var(--teal),#25c8d8,var(--amber));transition:width .45s ease}
+  @media (max-width:560px){#simulate .flow-steps{display:grid;grid-template-columns:1fr 1fr}.demo-run-status{font-size:15px}}
   .ledger-ticker{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:12px 15px;margin:0 0 20px;background:rgba(5,11,20,.45);color:var(--muted);font-size:13.5px}
   .ledger-dot{width:9px;height:9px;border-radius:50%;background:var(--teal);animation:liveBlink 2s ease-in-out infinite;flex:0 0 auto}
   .ledger-ticker b{color:var(--text);font-variant-numeric:tabular-nums}
@@ -438,7 +452,7 @@
   @media (prefers-reduced-motion:reduce){
     .rise,.vault-ring,.particles i,.flow .node,.flow .arrow::after,.ticker-track,.ledger-dot,.chart .bar{animation:none!important}
     .reveal{opacity:1;transform:none;transition:none}
-    .btn::after{display:none}.card,.stat,.step,.guide-step,.run-card,.flow-steps .fstep{transition:none}
+    .btn::after{display:none}.card,.stat,.step,.guide-step,.run-card,.flow-steps .fstep,.demo-run-panel,.demo-progress i{transition:none}
     .proof-ticker{overflow-x:auto;mask-image:none}
   }
 
@@ -539,7 +553,7 @@
       <p class="lede">Sign <strong>one capped permission</strong> into a Soroban vault. Every <strong>30 minutes</strong> the Rebasis agent checks your FIFO purchase lots against today’s price — and when a loss is worth booking, it swaps out and straight back, records the loss, and publishes the proof. Works with your tax country’s rebuy rules — instant buyback or 31-day delayed mode — and publishes proof of every check.</p>
       <div class="ctas">
         <button class="btn btn-primary" id="connectBtnHero" type="button">Connect Wallet</button>
-        <button class="btn btn-ghost" id="run" type="button">▶&nbsp; Try demo run</button>
+        <button class="btn btn-ghost" id="run" type="button" aria-controls="simulate" aria-describedby="demoRunStatus">▶&nbsp; Try demo run</button>
       </div>
       <div class="flow-steps" id="demoSteps" aria-label="Demo run steps"><span class="fstep">Check</span><span class="fstep">Sell</span><span class="fstep">Buy back</span><span class="fstep">Record</span></div>
       <div class="country-row">
@@ -722,6 +736,13 @@
       <div class="sim-total" id="simTotal">—</div>
       <p class="note" id="simMeta">Loading live price…</p>
       <div class="flow-steps" id="simSteps" aria-label="Simulator steps"><span class="fstep">Check</span><span class="fstep">Sell</span><span class="fstep">Buy back</span><span class="fstep">Record</span></div>
+      <div class="demo-run-panel" id="demoRunPanel" aria-live="polite">
+        <div class="demo-run-kicker">Demo run</div>
+        <p class="demo-run-status" id="demoRunStatus" role="status">Tap “Try demo run” and watch it here: Check → Sell → Buy back → Record.</p>
+        <div class="demo-progress" aria-hidden="true"><i id="demoRunProgress"></i></div>
+        <p class="demo-run-result" id="demoRunResult"></p>
+        <button class="btn btn-ghost demo-replay" id="demoReplayBtn" type="button" hidden>↻ Replay demo run</button>
+      </div>
     </div>
     <div class="sim-grid" id="simGrid"></div>
   </section>
@@ -855,7 +876,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>Max 100 XLM / harvest · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>67/67 agent · 7/7 contract</b></div>
+        <div class="kv"><span>Tests</span><b>68/68 agent · 7/7 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -947,25 +968,40 @@
     }
     requestAnimationFrame(frame);
   }
-  // Animated check -> sell -> buy back -> record steps
-  let stepTimers = [];
-  function animateSteps(containerId, harvest) {
-    const box = $(containerId); if (!box) return;
+  // Animated check -> sell -> buy back -> record steps.
+  // Timers are per-container so the hero and simulator never cancel each
+  // other, and callers can await the visible sequence / report progress.
+  const stepTimers = new Map();
+  let demoRunning = false;
+  function animateSteps(containerId, harvest, opts) {
+    const box = $(containerId); if (!box) return Promise.resolve();
+    const options = opts || {};
+    const stepMs = options.stepMs || 520;
     const steps = [...box.querySelectorAll(".fstep")];
-    stepTimers.forEach(clearTimeout); stepTimers = [];
+    (stepTimers.get(containerId) || []).forEach(clearTimeout);
+    const timers = [];
+    stepTimers.set(containerId, timers);
     steps.forEach((el) => el.className = "fstep");
     const order = harvest ? [0, 1, 2, 3] : [0, 3];
     if (reduceMotion) {
+      order.forEach((idx, k) => { if (options.onStep) options.onStep(idx, k, order.length); });
       steps.forEach((el, i) => el.classList.add(order.includes(i) ? "done" : "skipped"));
-      return;
+      return Promise.resolve();
     }
-    order.forEach((idx, k) => {
-      stepTimers.push(setTimeout(() => {
-        steps.forEach((el) => el.classList.remove("active"));
-        if (!harvest && idx === 3) { steps[1].classList.add("skipped"); steps[2].classList.add("skipped"); }
-        steps[idx].classList.add("active");
-      }, k * 520));
-      stepTimers.push(setTimeout(() => { steps[idx].classList.remove("active"); steps[idx].classList.add("done"); }, k * 520 + 460));
+    return new Promise((resolve) => {
+      order.forEach((idx, k) => {
+        timers.push(setTimeout(() => {
+          steps.forEach((el) => el.classList.remove("active"));
+          if (!harvest && idx === 3) { steps[1].classList.add("skipped"); steps[2].classList.add("skipped"); }
+          steps[idx].classList.add("active");
+          if (options.onStep) options.onStep(idx, k, order.length);
+        }, k * stepMs));
+        timers.push(setTimeout(() => {
+          steps[idx].classList.remove("active");
+          steps[idx].classList.add("done");
+          if (k === order.length - 1) resolve();
+        }, k * stepMs + Math.max(260, stepMs - 90)));
+      });
     });
   }
   // Live Stellar testnet ledger ticker (graceful fallback, never blocks page)
@@ -1284,19 +1320,82 @@
   }
   $("run").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
+    if (demoRunning) return;
+    demoRunning = true;
+    const panel = $("demoRunPanel"), status = $("demoRunStatus"),
+      result = $("demoRunResult"), progress = $("demoRunProgress"), replay = $("demoReplayBtn"),
+      section = document.getElementById("simulate");
     btn.disabled = true;
-    animateSteps("demoSteps", true);
-    $("status").textContent = "Agent checking price, FIFO lots and policy caps…";
+    btn.setAttribute("aria-busy", "true");
+    btn.textContent = "⏳ Running demo…";
+    panel.className = "demo-run-panel running";
+    status.textContent = "Demo running — bringing the simulator into view…";
+    result.textContent = "No wallet and no money: this is a sample-wallet simulation, and nothing will be sent.";
+    progress.style.width = "6%";
+    replay.hidden = false; replay.disabled = true; replay.textContent = "⏳ Running demo…";
+    $("status").textContent = "Demo running in the simulator below.";
+    // The old tap animated below-the-fold hero steps and wrote to a distant
+    // hero note, so on a phone it looked silent. Move to the simulator
+    // first, force its reveal cards visible, then run every step in view.
+    section.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
+    $("simSteps").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    toast("▶ Demo running — watch Check → Sell → Buy back → Record.", "ok", 4500);
     try {
-      const r = await (await fetch("/api/demo/run", { method: "POST" })).json();
-      animateSteps("demoSteps", r.decision.action === "harvest");
-      $("status").textContent = "Decision: " + r.decision.action.toUpperCase() + " — " + plainReasonText(r.decision.reason);
-      await load();
-      document.getElementById("runs").scrollIntoView({ behavior: "smooth", block: "start" });
+      const sim = await loadSimulator({ animate: false, throwOnError: true });
+      const harvest = Number(sim.totalWouldBookUsd) > 0;
+      const delayed = sim.rebuyMode !== "instant";
+      const stepText = harvest
+        ? [
+            "1/4 Checking sample wallets, prices and purchase lots…",
+            "2/4 Selling the losing slice in the simulation…",
+            delayed
+              ? "3/4 Scheduling the buyback after 31 days for this country mode…"
+              : "3/4 Buying the same coin straight back — position kept…",
+            "4/4 Recording the loss, new cost basis and proof…",
+          ]
+        : [
+            "1/2 Checking sample wallets, prices and purchase lots…",
+            "2/2 Recording the decision — no loss is worth booking right now, so Sell and Buy back are skipped.",
+          ];
+      await animateSteps("simSteps", harvest, {
+        stepMs: 780,
+        onStep: (idx, k, total) => {
+          status.textContent = stepText[k];
+          progress.style.width = Math.round(((k + 1) / total) * 100) + "%";
+        },
+      });
+      progress.style.width = "100%";
+      panel.className = "demo-run-panel done";
+      status.textContent = "✅ Demo done.";
+      result.textContent = harvest
+        ? "Result: Rebasis would book " + money(sim.totalWouldBookUsd) + " of losses across " +
+          sim.coinsWithLoss + " sample wallet(s) at $" + sim.price.priceUsd + " (" + plainPriceSource(sim.price.source) + "). " +
+          (delayed
+            ? "Sell now, buyback scheduled after 31 days. "
+            : "Coin bought straight back, so the position is kept. ") +
+          "Simulated only — nothing was sent and no wallet was used. Tap Replay demo run to watch again."
+        : "Result: no sample wallet has a loss worth booking at $" + sim.price.priceUsd +
+          ", so the agent would skip selling. Simulated only — nothing was sent. Tap Replay demo run to watch again.";
+      $("status").textContent = status.textContent + " " + result.textContent;
+      toast("✅ Demo done — result is in the simulator.", "ok", 6000);
+      btn.textContent = "↻ Replay demo run";
+      replay.disabled = false; replay.textContent = "↻ Replay demo run";
     } catch (err) {
-      $("status").textContent = "Run failed: " + err.message;
-    } finally { btn.disabled = false; }
+      panel.className = "demo-run-panel err";
+      status.textContent = "Demo could not finish.";
+      result.textContent = "The simulator did not load (" + err.message + "). Nothing was sent. Tap Replay demo run to try again.";
+      progress.style.width = "0%";
+      $("status").textContent = result.textContent;
+      toast("Demo could not finish — tap Replay demo run to try again.", "err", 8000);
+      btn.textContent = "↻ Replay demo run";
+      replay.disabled = false; replay.textContent = "↻ Replay demo run";
+    } finally {
+      demoRunning = false;
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+    }
   });
+  $("demoReplayBtn").addEventListener("click", () => $("run").click());
   load().catch(() => { $("status").textContent = "Could not load live state — refresh to retry."; });
   setInterval(() => load().catch(() => {}), 60000);
 
@@ -1860,12 +1959,13 @@
   function selectedCountry() {
     return $("countrySelect").value || "OTHER";
   }
-  async function loadSimulator() {
+  async function loadSimulator(opts) {
+    const options = opts || {};
     try {
       const sim = await (await fetch("/api/simulate?country=" + encodeURIComponent(selectedCountry()))).json();
       if (sim.error) throw new Error(sim.error);
       countUp($("simTotal"), sim.totalWouldBookUsd, money);
-      animateSteps("simSteps", sim.totalWouldBookUsd > 0);
+      if (options.animate !== false && !demoRunning) animateSteps("simSteps", sim.totalWouldBookUsd > 0);
       $("simMeta").innerHTML = "across " + sim.coinsWithLoss + " sample wallet(s) · " + esc(sim.countryLabel) +
         " (" + (sim.rebuyMode === "instant" ? "instant buyback" : "31-day delayed buyback") + ") · price $" +
         esc(sim.price.priceUsd) + " via " + esc(sim.price.source) + " · <strong>Simulated, nothing sent.</strong>";
@@ -1877,8 +1977,11 @@
             (w.scheduledRebuyAt ? `<br>Buyback scheduled <strong>${esc(w.scheduledRebuyAt.slice(0, 10))}</strong> (31-day mode); position sits in USDC until then.` : `<br>Coin bought straight back — position kept.`) + "</p>"
           : `<p style="margin:0;line-height:1.65">🤖 Would <strong>SKIP</strong>: ${esc(w.reason)}</p>`) +
         "</div>").join("");
+      return sim;
     } catch (e) {
       $("simMeta").textContent = "Simulator unavailable right now: " + e.message;
+      if (options.throwOnError) throw e;
+      return null;
     }
   }
   function applyCountry() {
