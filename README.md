@@ -4,7 +4,7 @@
 
 **An autonomous agent on Stellar that books your crypto losses for tax while you keep the coin.** The decision engine is deterministic rules (FIFO + loss threshold + benefit-vs-cost), not an LLM — “AI agent” here means an autonomous on-chain agent with a capped permission, and every decision shows its numbers.
 
-_Renamed Rebasis on 2026-12-26. Repo and live domain keep their original names for now._
+_Renamed Rebasis on 2026-12-26 (repo and primary domain renamed too; the old domain is kept only so earlier links still work)._
 
 🌐 **Live:** https://rebasis-production.up.railway.app · 📦 **Repo:** https://github.com/murisco/Rebasis · ⛓️ **Stellar testnet** · Built for **Stellar Hacks: Full Orbit** (Dec 2026)
 
@@ -14,7 +14,7 @@ You sign one capped permission. Every 30 minutes Rebasis compares what you paid 
 
 | Item | Value |
 |---|---|
-| Agent proof (live) | **221 checks, 8 harvests (2 simulated, 6 live testnet, 4 anchored), 0 missed** as of 2026-12-26 23:47 WAT — verify at [`/api/state`](https://rebasis-production.up.railway.app/api/state); refresh at submission. **Accounting separation:** historical records modelled **$268.00 full-lot** loss while only capped 10 XLM slices swapped; the **actual swapped-slice loss is $5.63**. New harvests book only the swapped slice. |
+| Agent proof (live) | **280 checks, 8 harvests (2 simulated, 6 live testnet, 4 anchored), 0 missed** as of 2026-12-27 13:53 WAT — verify at [`/api/state`](https://rebasis-production.up.railway.app/api/state); refresh at submission. **Accounting separation:** historical records modelled **$268.00 full-lot** loss while only capped 10 XLM slices swapped; the **actual swapped-slice loss is $5.63**. New harvests book only the swapped slice. |
 | Soroban vault v3 (testnet, current) | [`CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5`](https://stellar.expert/explorer/testnet/contract/CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5) — deployed 2026-12-26, WASM `1030c827…2dedf`; **per-depositor ledger + withdraw your own deposit anytime + **harvest swaps directly from the vault** via Soroswap router, atomically** |
 | Direct vault swap | Direct-from-vault proof (2026-12-26): vault `CDBDXILP…MPNVH5` sold 10 XLM → 1.1548714 USDC → 9.9400911 XLM back in ONE transaction [`bc484ddc…`](https://stellar.expert/explorer/testnet/tx/bc484ddcd8b13c7ce89d20a40d4ccedcd8268ab59ab3a911a20124397b200572); vault balance 100 → 99.9400911 XLM, depositor credit dropped only by the 0.0599089 XLM spread. No agent-account float. |
 | Vault v1 (historical) | [`CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF`](https://stellar.expert/explorer/testnet/contract/CBUURFXOXQDRN5TMCSCYN3RY53DDBGQXXB6MOGSQXSEWXQCKAFPJCFOF) — 2026-12-23, owner-only withdraw flaw found in user testing, emptied in migration (see below) |
@@ -32,12 +32,21 @@ You sign one capped permission. Every 30 minutes Rebasis compares what you paid 
 
 1. Open https://rebasis-production.up.railway.app — paste any Stellar testnet `G…` address into **Check any Stellar address** in the hero (view-only, no signing; optional bought price estimates the loss), or try the **no-wallet simulator**.
 2. Install **Varial Wallet** (formerly Freighter), switch to **Testnet**.
-3. Tap **Connect Wallet → WalletConnect → Open wallet app**, approve. Green TESTNET badge appears.
-4. Tap **Fund with test XLM (Friendbot)** for free test funds.
+3. Tap **Connect Wallet → WalletConnect → Open wallet app**, approve. Green TESTNET badge appears. The hero button then becomes **Get started →**, which takes you straight to setup.
+4. In the wallet section, pick your **🌍 Tax country** first (Step 1 card — instant vs 31-day buyback mode is shown before you add a lot), then tap **Fund with test XLM (Friendbot)** for free test funds.
 5. Add a purchase lot (e.g. 100 XLM at $0.42) — see HARVEST/SKIP preview.
-6. Deposit **1–10 test XLM**, sign in your wallet, get a tx hash. Check run log + CSV. **Withdraw my deposit** returns your own credit anytime — proven on a personal vault by the owner.
+6. Deposit **1–10 test XLM**, sign in your wallet, get a tx hash. Check run log + **Tax report** (share/download CSV). **Withdraw my deposit** returns your own credit anytime — proven on a personal vault by the owner. Switch between **My vault / Shared demo vault** anytime from **🏦 Active vault** at the top of the ☰ menu (or ⇄ Switch vault in the vault banner).
 
 Shared demo vault credits every deposit to your address — **withdraw your own deposit yourself anytime** (even while paused); nobody can take your credit. **Create my vault** deploys your own vault where you also own pause.
+
+## Why this fits the judging criteria
+
+- **Working product:** live site, paste-address check and simulator with no wallet, personal vault + direct-from-vault atomic swap + self-withdrawal phone-proven inside Varial, public proof log (280 checks, 0 missed at last refresh).
+- **Innovation:** tax-loss harvesting agent is new on Stellar; the twist is a Soroban vault guard — cap/pause/expiry/depositor credit enforced on-chain, and the vault itself swaps atomically via Soroswap. Pattern inspired by Harvo (Solana), fresh code, credited below.
+- **Market fit:** real, recurring pain for crypto holders with unrealised losses; global country modes (not one-country framing), records an accountant can actually use, free no-wallet check before any deposit.
+- **Code quality:** 77/77 agent/dashboard tests + 7/7 contract tests, deterministic decision engine with idempotency/regression tests for the disclosed repeat-harvest incident, honest modelled-vs-actual accounting, run instructions below.
+
+🎬 **Demo video:** 2:20 explainer (motion graphics + real website + repo) prepared for the DoraHacks submission; public X link is added in the submission form.
 
 ## The problem
 
@@ -57,13 +66,14 @@ Crypto holders sitting on unrealised losses pay more tax than they need to. Book
 - **Soroban vault guard** — on-chain cap/pause/expiry/agent-only harvest receipts; agent can never exceed signed policy
 - **FIFO decision engine (deterministic, not an LLM)** — benefit-vs-cost gate (18% tax-rate / 0.6% cost assumptions), slice-only booking, same-day slice idempotency + lot re-save dedupe, missed-run detection
 - **30-minute autonomous agent** — unattended live testnet harvests via Soroswap, hard caps (10 XLM/swap, 4/day, kill switch, fail-closed)
-- **Global country modes** — instant vs 31-day rebuy, per-country CSV notes
+- **Global country modes** — prominent **🌍 Tax country** card at the top of the wallet section (synced in hero/menu/simulator, choice persisted, registration uses the selected country); instant vs 31-day rebuy, per-country CSV notes
 - **Any-wallet connect** — WalletConnect apps (Varial/Lobstr/xBull), browser extension, Albedo, labelled view-only fallback; phone + desktop
 - **Per-depositor ledger + withdraw own** — deposit credited to your address; withdraw yourself anytime, owner cannot touch your credit
 - **Create my vault + agent monitoring** — per-user vault from same WASM, you own pause; deposit + add purchase lot registers vault/owner/lot/country with the server (persisted), agent checks every 30 minutes and **Check my vault now** tests instantly. Shared-vault deposits register the same way. On a ≥10% loss where benefit beats cost and policy is not paused, capped live testnet swap (≤10 XLM slice; 100 XLM on-chain vault cap) **directly from your vault** via the Soroswap router in one atomic transaction, receipt written by the vault itself, slice basis updated (remainder keeps old basis), run-log/CSV proof with modelled vs actual separated
 - **Paste-address check + no-wallet simulator** — hero view-only `G…` lookup reads testnet XLM/trustlines with no signing, optional bought price estimates unrealised loss under the selected country mode; plus checks chart and decision explanation with safety checks
 - **Holdings auto-read** from Horizon, Friendbot funding, live vault state
-- **Tax-ready CSV download** + public run log with explorer links
+- **Tax report + shareable CSV** — plain-English harvest cards with proof links, **📤 Share tax CSV** (iPhone share sheet) / download, plus a public run log (latest 5, Harvests-only filter) with explorer links
+- **Clear vault identity** — active-vault banner plus **🏦 Active vault** switcher (My vault / Shared demo vault) at the top of the ☰ menu; connected hero CTA is **Get started →** to Tax country + deposit
 
 ## Architecture
 
