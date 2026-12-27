@@ -356,6 +356,32 @@
   select.country{background:rgba(5,11,20,.65);border:1px solid var(--line2);border-radius:999px;color:var(--text);
     padding:11px 16px;font-size:14.5px;font-weight:700;font-family:inherit;cursor:pointer}
   .country-note{color:var(--faint);font-size:13px;line-height:1.55;max-width:560px}
+  .tax-country-card{margin:0 0 16px;padding:22px;border-color:rgba(46,230,168,.5);
+    background:linear-gradient(135deg,rgba(46,230,168,.14),rgba(25,200,216,.08) 55%,rgba(11,23,40,.9));
+    box-shadow:0 18px 50px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.08)}
+  .tax-country-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .tax-country-kicker{color:var(--teal);font-size:11.5px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+  .tax-country-card h3{margin:5px 0 6px;font-size:clamp(21px,4vw,27px);letter-spacing:-.02em}
+  .tax-country-card .sub2{max-width:680px}
+  .country-mode-pill{display:inline-flex;align-items:center;border:1px solid rgba(46,230,168,.55);background:rgba(46,230,168,.12);
+    color:#b8f5dd;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:800;white-space:nowrap}
+  .country-mode-pill.delayed{border-color:rgba(255,180,84,.6);background:rgba(255,180,84,.12);color:#ffd9a3}
+  .tax-country-control{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:16px}
+  .tax-country-control label{font-size:13px;font-weight:800;color:var(--text)}
+  select.country.country-select{max-width:100%}
+  .tax-country-card select.country{width:100%;min-height:54px;border-radius:14px;padding:13px 42px 13px 16px;font-size:16px;
+    border-color:rgba(94,234,212,.55);background-color:rgba(5,11,20,.82)}
+  .tax-country-note{color:#d7e4f5;font-size:14.5px;line-height:1.65;margin:14px 0 0}
+  .tax-country-registration{color:var(--muted);font-size:13.5px;line-height:1.6;margin:8px 0 0}
+  .menu-country{border-top:1px solid var(--line);margin-top:6px;padding:12px 4px 6px}
+  .menu-country label{display:block;padding:0 9px 7px;color:var(--faint);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+  .menu-country select{width:100%;min-height:46px;border-radius:12px}
+  .menu-country-note{color:var(--muted);font-size:12.5px;line-height:1.5;padding:8px 9px 2px;margin:0}
+  .sim-country-row{display:grid;grid-template-columns:auto minmax(220px,420px);gap:10px 14px;align-items:center;margin:16px 0 4px}
+  .sim-country-row label{font-weight:800}
+  .sim-country-row select{width:100%;min-height:48px;border-radius:12px}
+  .sim-country-note{grid-column:1/-1;color:var(--muted);font-size:13.5px;line-height:1.6;margin:0}
+  @media (max-width:560px){.tax-country-card{padding:18px}.country-mode-pill{white-space:normal}.sim-country-row{grid-template-columns:1fr}.hero .country-row select{width:100%}}
   .chart{display:flex;align-items:flex-end;gap:3px;height:110px;padding:14px 4px 4px;overflow-x:auto}
   .chart .bar{flex:1 0 10px;min-width:10px;border-radius:5px 5px 2px 2px;cursor:pointer;border:0;padding:0}
   .chart .bar.checked{height:34%;background:rgba(148,197,255,.35)}
@@ -530,6 +556,18 @@
         <a href="https://stellar.expert/explorer/testnet/contract/CDBDXILPWFFBL4KBQND6NONN7AYIAVDAGBMDOK5CVPCPHSDMSZMPNVH5" target="_blank" rel="noreferrer">Contract ↗</a>
         <a href="https://github.com/murisco/Rebasis" target="_blank" rel="noreferrer">GitHub ↗</a>
         <a href="#tax-report">Tax report</a>
+        <div class="menu-country">
+          <label for="menuCountrySelect">🌍 Tax country</label>
+          <select class="country country-select" id="menuCountrySelect" aria-label="Tax country">
+            <option value="NG">Nigeria — instant buyback</option>
+            <option value="US">United States — instant buyback</option>
+            <option value="GB">United Kingdom — 31-day mode</option>
+            <option value="CA">Canada — 31-day mode</option>
+            <option value="AU">Australia — 31-day mode</option>
+            <option value="OTHER" selected>Other — instant (check local rules)</option>
+          </select>
+          <p class="menu-country-note" id="menuCountryNote"></p>
+        </div>
         <div class="menu-vault" role="group" aria-label="Choose active vault">
           <div class="menu-vault-label">Active vault</div>
           <button id="useMyVaultBtn" type="button" aria-pressed="false" disabled>My vault</button>
@@ -545,7 +583,7 @@
     var menuBtn = document.getElementById("menuBtn"), siteMenu = document.getElementById("siteMenu");
     function setMenu(open) { siteMenu.hidden = !open; menuBtn.setAttribute("aria-expanded", String(open)); menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu"); }
     menuBtn.addEventListener("click", function (e) { e.stopPropagation(); setMenu(siteMenu.hidden); });
-    siteMenu.addEventListener("click", function () { setMenu(false); });
+    siteMenu.addEventListener("click", function (e) { if (e.target.closest("select,.menu-country")) return; setMenu(false); });
     document.addEventListener("click", function (e) { if (!siteMenu.hidden && !siteMenu.contains(e.target) && e.target !== menuBtn) setMenu(false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !siteMenu.hidden) { setMenu(false); menuBtn.focus(); } });
   })();
@@ -565,7 +603,7 @@
       <div class="flow-steps" id="demoSteps" aria-label="Demo run steps"><span class="fstep">Check</span><span class="fstep">Sell</span><span class="fstep">Buy back</span><span class="fstep">Record</span></div>
       <div class="country-row">
         <label for="countrySelect">🌍 Where do you pay tax?</label>
-        <select class="country" id="countrySelect" aria-label="Tax country">
+        <select class="country country-select" id="countrySelect" aria-label="Tax country">
           <option value="NG">Nigeria — instant buyback</option>
           <option value="US">United States — instant buyback</option>
           <option value="GB">United Kingdom — 31-day mode</option>
@@ -622,7 +660,7 @@
       <div class="guide-step"><div class="n">1</div><h3>Get a Stellar wallet, switch to Testnet</h3>
         <p>Use any Stellar wallet app or browser extension (Varial, Lobstr, xBull…) and switch it to <strong>Testnet</strong>. Rebasis refuses mainnet.</p></div>
       <div class="guide-step"><div class="n">2</div><h3>Connect your wallet</h3>
-        <p>Tap <strong>Connect Wallet</strong>, choose <strong>WalletConnect</strong> (wallet app) or <strong>Browser wallet</strong>, and approve in your wallet; you should see your address, auto-read holdings and a green <strong>TESTNET</strong> badge. Also pick your <strong>tax country</strong> at the top (instant vs 31-day mode).</p></div>
+        <p>Tap <strong>Connect Wallet</strong>, choose <strong>WalletConnect</strong> (wallet app) or <strong>Browser wallet</strong>, and approve in your wallet; you should see your address, auto-read holdings and a green <strong>TESTNET</strong> badge. Then pick your <strong>tax country</strong> in the big selector at the top of the wallet section below (instant vs 31-day mode).</p></div>
       <div class="guide-step"><div class="n">3</div><h3>Fund free test XLM</h3>
         <p>Tap <strong>“Fund with test XLM (Friendbot)”</strong> in the wallet panel. Friendbot sends free testnet XLM to your address — your balance refreshes automatically.</p></div>
       <div class="guide-step"><div class="n">4</div><h3>Add a purchase lot</h3>
@@ -640,6 +678,29 @@
     <div class="sec-head">
       <div><h2 id="walletSectionTitle">Your wallet, your keys</h2>
       <p id="walletIntro">Connect your wallet on <strong>Stellar testnet</strong>, see your balance next to the live vault, add a purchase lot, and deposit test XLM with a signature that never leaves your wallet.</p></div>
+    </div>
+    <div class="card tax-country-card" id="taxCountryCard">
+      <div class="tax-country-head">
+        <div>
+          <div class="tax-country-kicker">Step 1 · Before you add a lot</div>
+          <h3>🌍 Tax country</h3>
+          <p class="sub2">Where do you pay tax? This decides whether Rebasis buys the coin straight back or waits 31 days.</p>
+        </div>
+        <span class="country-mode-pill" id="countryModePill">Instant buyback</span>
+      </div>
+      <div class="tax-country-control">
+        <label for="walletCountrySelect">Choose your tax country</label>
+        <select class="country country-select" id="walletCountrySelect" aria-label="Tax country">
+              <option value="NG">Nigeria — instant buyback</option>
+              <option value="US">United States — instant buyback</option>
+              <option value="GB">United Kingdom — 31-day mode</option>
+              <option value="CA">Canada — 31-day mode</option>
+              <option value="AU">Australia — 31-day mode</option>
+              <option value="OTHER" selected>Other — instant (check local rules)</option>
+        </select>
+      </div>
+      <p class="tax-country-note" id="walletCountryNote" aria-live="polite"></p>
+      <p class="tax-country-registration" id="countryRegistrationNote">Saved on this device. When you tap “Save lot &amp; start monitoring”, this country is sent with your vault registration.</p>
     </div>
     <div class="wallet-grid">
       <div class="card wallet-card">
@@ -737,10 +798,22 @@
   <section id="simulate" aria-label="Try with no wallet">
     <div class="sec-head">
       <div><h2>Try it now — no wallet, no money</h2>
-      <p>Rebasis simulates a harvest on three public sample wallets at the current price and shows every check. <strong>Simulated — nothing is sent.</strong> Change your tax country above to see instant vs 31-day mode.</p></div>
+      <p>Rebasis simulates a harvest on three public sample wallets at the current price and shows every check. <strong>Simulated — nothing is sent.</strong> Change the tax country here to see instant vs 31-day mode — it stays in sync with the wallet and menu selectors.</p></div>
     </div>
     <div class="card" style="margin-bottom:14px">
-      <div class="label" style="color:var(--faint);font-size:12px;font-weight:700;letter-spacing:.11em;text-transform:uppercase">Today the same checks would book</div>
+      <div class="sim-country-row">
+        <label for="simulatorCountrySelect">🌍 Tax country</label>
+        <select class="country country-select" id="simulatorCountrySelect" aria-label="Tax country for simulator">
+            <option value="NG">Nigeria — instant buyback</option>
+            <option value="US">United States — instant buyback</option>
+            <option value="GB">United Kingdom — 31-day mode</option>
+            <option value="CA">Canada — 31-day mode</option>
+            <option value="AU">Australia — 31-day mode</option>
+            <option value="OTHER" selected>Other — instant (check local rules)</option>
+        </select>
+        <p class="sim-country-note" id="simulatorCountryNote" aria-live="polite"></p>
+      </div>
+      <div class="label" style="color:var(--faint);font-size:12px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;margin-top:18px">Today the same checks would book</div>
       <div class="sim-total" id="simTotal">—</div>
       <p class="note" id="simMeta">Loading live price…</p>
       <div class="flow-steps" id="simSteps" aria-label="Simulator steps"><span class="fstep">Check</span><span class="fstep">Sell</span><span class="fstep">Buy back</span><span class="fstep">Record</span></div>
@@ -808,7 +881,7 @@
   <section id="portfolio" aria-label="Portfolio">
     <div class="sec-head">
       <div><h2>Portfolio &amp; FIFO lots</h2>
-      <p>Seeded demo book, disclosed: lots are matched first-in, first-out (FIFO). Pick your tax country above — instant buyback or 31-day delayed mode.</p></div>
+      <p>Seeded demo book, disclosed: lots are matched first-in, first-out (FIFO). Pick your tax country in the wallet section or simulator — instant buyback or 31-day delayed mode.</p></div>
     </div>
     <div class="pf-grid">
       <div class="card pf"><div class="label">XLM price</div><div class="num" id="price">—</div><div class="sub" id="priceSource">—</div></div>
@@ -884,7 +957,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>100 XLM on-chain vault cap · 10 XLM agent slice · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>68/68 agent · 7/7 contract</b></div>
+        <div class="kv"><span>Tests</span><b>71/71 agent · 7/7 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -938,6 +1011,14 @@
 <script src="/freighter-api.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
+  const COUNTRY_UI = {
+    NG: { label: "Nigeria", modeLabel: "Instant buyback", delayed: false },
+    US: { label: "United States", modeLabel: "Instant buyback", delayed: false },
+    GB: { label: "United Kingdom", modeLabel: "31-day delayed buyback", delayed: true },
+    CA: { label: "Canada", modeLabel: "31-day delayed buyback", delayed: true },
+    AU: { label: "Australia", modeLabel: "31-day delayed buyback", delayed: true },
+    OTHER: { label: "Other", modeLabel: "Instant buyback — check local rules", delayed: false },
+  };
   const backTop = $("backTop");
   function updateBackTop() {
     const show = window.scrollY > 600;
@@ -1944,9 +2025,15 @@
   function renderMonitor(reg) {
     if (!reg) { $("monitorTitle").textContent = "Not registered yet"; return; }
     $("monitorTitle").textContent = "👁 " + (reg.label || "Monitoring your vault");
-    $("monitorStatus").innerHTML = "Last check: <strong>" + esc(reg.lastCheckAt ? new Date(reg.lastCheckAt).toLocaleString() : "not yet") + "</strong> · Next: <strong>" +
+    const countryLabel = (COUNTRY_UI[reg.country] || COUNTRY_UI.OTHER).label;
+    const modeLabel = (COUNTRY_UI[reg.country] || COUNTRY_UI.OTHER).modeLabel;
+    $("monitorStatus").innerHTML = "Tax country: <strong>" + esc(countryLabel) + "</strong> · " + esc(modeLabel) + "<br>Last check: <strong>" + esc(reg.lastCheckAt ? new Date(reg.lastCheckAt).toLocaleString() : "not yet") + "</strong> · Next: <strong>" +
       esc(reg.nextCheckAt ? new Date(reg.nextCheckAt).toLocaleString() : "—") + "</strong>" +
       (reg.lastResult ? "<br>" + esc(reg.lastResult) : "<br>Agent checks every 30 minutes; tap Check my vault now to test instantly.");
+    const note = $("countryRegistrationNote");
+    if (note) note.innerHTML = reg.country === selectedCountry()
+      ? "✅ This vault is registered under <strong>" + esc(countryLabel) + "</strong> (" + esc(modeLabel) + ")."
+      : "⚠️ This vault is already registered under <strong>" + esc(countryLabel) + "</strong> (" + esc(modeLabel) + "). Changing the selector updates the simulator/preview, but the server will not silently overwrite an existing registration’s country.";
   }
   async function refreshMonitor() {
     if (!wallet.address) return;
@@ -2005,7 +2092,11 @@
     OTHER: "Other: instant sell + buyback by default. Check your local wash-sale / cooldown rules. Not tax advice.",
   };
   function selectedCountry() {
-    return $("countrySelect").value || "OTHER";
+    const el = $("walletCountrySelect") || document.querySelector(".country-select");
+    return (el && el.value) || "OTHER";
+  }
+  function syncCountrySelectors(code) {
+    document.querySelectorAll(".country-select").forEach((el) => { el.value = code; });
   }
   async function loadSimulator(opts) {
     const options = opts || {};
@@ -2032,9 +2123,17 @@
       return null;
     }
   }
-  function applyCountry() {
-    $("countryNote").textContent = COUNTRY_NOTES[selectedCountry()] || COUNTRY_NOTES.OTHER;
-    try { lsSet("country", selectedCountry()); } catch {}
+  function applyCountry(source) {
+    const code = (source && source.value) || selectedCountry();
+    syncCountrySelectors(code);
+    const note = COUNTRY_NOTES[code] || COUNTRY_NOTES.OTHER;
+    ["countryNote", "walletCountryNote", "simulatorCountryNote", "menuCountryNote"].forEach((id) => {
+      const el = $(id); if (el) el.textContent = note;
+    });
+    const ui = COUNTRY_UI[code] || COUNTRY_UI.OTHER;
+    const pill = $("countryModePill");
+    if (pill) { pill.textContent = ui.delayed ? "⏳ " + ui.modeLabel : "⚡ " + ui.modeLabel; pill.classList.toggle("delayed", ui.delayed); }
+    try { lsSet("country", code); } catch {}
     loadSimulator();
     if (window.__demoPrice) {
       const a = Number($("lotAmount").value), c = Number($("lotCost").value), d = $("lotDate").value;
@@ -2043,9 +2142,11 @@
   }
   try {
     const savedCountry = lsGet("country");
-    if (savedCountry && COUNTRY_NOTES[savedCountry]) $("countrySelect").value = savedCountry;
+    if (savedCountry && COUNTRY_NOTES[savedCountry]) syncCountrySelectors(savedCountry);
   } catch {}
-  $("countrySelect").addEventListener("change", applyCountry);
+  document.querySelectorAll(".country-select").forEach((el) => {
+    el.addEventListener("change", () => applyCountry(el));
+  });
 
   // ---------- Wallet picker ----------
   let appConfig = null;

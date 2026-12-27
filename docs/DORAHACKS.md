@@ -65,7 +65,7 @@ git clone https://github.com/murisco/Rebasis.git && cd Rebasis
 npm ci
 npm run demo   # simulator-only: modelled $1.20 loss on the capped 10 XLM slice, proof anchored on testnet (guarded reset)
 npm start      # dashboard + public proof page
-npm test       # 68/68 agent/dashboard tests (contract: cargo test, 7/7)
+npm test       # 71/71 agent/dashboard tests (contract: cargo test, 7/7)
 npm run agent  # 30-minute scheduler loop with missed-run detection
 ```
 
@@ -97,7 +97,7 @@ Honest notes: shared demo vault v3 on Stellar testnet — every deposit is credi
 | Soroswap testnet sell / rebuy tx | ✅ Live 2026-12-23: 10 XLM → 1.1290183 USDC [sell](https://stellar.expert/explorer/testnet/tx/09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672) → 9.9400916 XLM [rebuy](https://stellar.expert/explorer/testnet/tx/dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d), both SUCCESS |
 | Agent runs / missed runs | **221 checks, 8 harvests (2 simulated, 6 live testnet, 4 anchored), 0 missed** as of 2026-12-26 23:47 WAT (live `/api/state`); refresh at submission. Historical **$268.00 modelled full-lot** loss vs **$5.63 actual swapped-slice** loss — separated on site, in `/api/state` proof and in the CSV (`status,swap_amount,actual_proceeds_usdc,modelled_full_lot_loss_usd,actual_swapped_slice_loss_usd`) |
 | Personal vault (phone) | Personal vault phone proof (2026-12-26 21:11 WAT): user created own v3 vault [`CDTDSNTG…UUIJTJ`](https://stellar.expert/explorer/testnet/contract/CDTDSNTGCQJ27F6GL727LK7KB6PHT2DRXVGDYN3H2FZRUJ6ZONUUIJTJ) inside Varial, deposited 100 test XLM, saved 100 XLM lot at $0.42; agent harvested directly from that vault in one atomic tx [`af85dfe7…`](https://stellar.expert/explorer/testnet/tx/af85dfe728df3fb220d52d6a4187b81deaf7f06dbe6407e531cfd36a46459db3) — capped 10 XLM slice → 1.1556913 USDC → 9.9400917 XLM back, $16.00 modelled full-lot / $1.60 actual slice loss, receipt #0. Owner later withdrew their own deposit from this personal vault themselves — withdraw proven. Repeat incident disclosed: re-saving the same lot twice re-booked it (receipts #1/#2 + residual fragment); fixed with dedupe, same-day slice idempotency and slice-only accounting + regression tests. No claim that a purchase can never harvest twice — remainder slices harvest on later days. |
-| Tests | Agent 68/68 (`npm test`); contract 7/7 (`cargo test`, soroban-sdk 25) |
+| Tests | Agent 71/71 (`npm test`); contract 7/7 (`cargo test`, soroban-sdk 25) |
 | Testnet owner account | `GDOQR27Q3H7AQ46PWCBPMIFA7ULWFPXWC55KBQV3RX6OT2NZMO2RNZJP` |
 | Testnet agent account | `GDH2636GEZKFSOU6MRDLTVE6DY3DE5NOMCGQT4X7OREZ5AS3YESQMRJF` |
 
@@ -177,7 +177,7 @@ Atomic round-trip: **done (vault v3, proven)**. Next: mainnet gated launch (~66 
 | Personal vault proof | `CDTDSNTGCQJ27F6GL727LK7KB6PHT2DRXVGDYN3H2FZRUJ6ZONUUIJTJ` |
 | Key txs | Direct vault swap `bc484ddcd8b13c7ce89d20a40d4ccedcd8268ab59ab3a911a20124397b200572`; personal-vault harvest `af85dfe728df3fb220d52d6a4187b81deaf7f06dbe6407e531cfd36a46459db3`; Soroswap sell `09fbf71ed3ab356c9e1d9e6ade2d593d2a08e33fb9fad6bdd7833f1adb9ba672`; rebuy `dc18972b7cb2152a6454d81c0fb6ed7dc07c87ea250b4020bd52e691cdacac5d`; first unattended sell `5429bb96a8eed7dce73082adf590e46db5d06961e2b7fe44b2790eb38bfca7f3`, rebuy `51b2821c54b5589bf3e10bb3c7b76a7df23410c5877d0a2752343ec933c95ade` |
 | Live proof at pack time | 221 checks, 8 harvests (2 simulated, 6 live testnet, 4 anchored), 0 missed, last run 2026-12-26 23:47 WAT; $268.00 modelled full-lot vs $5.63 actual swapped-slice; refresh from `/api/state` immediately before submitting |
-| Tests | 68/68 agent/dashboard, 7/7 contract |
+| Tests | 71/71 agent/dashboard, 7/7 contract |
 
 ### Description to paste
 
