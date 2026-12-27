@@ -356,6 +356,34 @@
   select.country{background:rgba(5,11,20,.65);border:1px solid var(--line2);border-radius:999px;color:var(--text);
     padding:11px 16px;font-size:14.5px;font-weight:700;font-family:inherit;cursor:pointer}
   .country-note{color:var(--faint);font-size:13px;line-height:1.55;max-width:560px}
+
+  .address-check{margin-top:20px;padding:18px;border:1px solid rgba(46,230,168,.5);border-radius:18px;
+    background:linear-gradient(135deg,rgba(46,230,168,.13),rgba(56,189,248,.07) 55%,rgba(11,23,40,.88));
+    box-shadow:0 18px 50px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.08)}
+  .address-check-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .address-check h2{font-size:21px;margin:0;letter-spacing:-.02em}
+  .address-check .sub2{color:var(--muted);font-size:14px;line-height:1.6;margin:6px 0 0}
+  .viewonly-pill{display:inline-flex;align-items:center;border:1px solid rgba(46,230,168,.55);background:rgba(46,230,168,.12);
+    color:#b8f5dd;border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:850;white-space:nowrap}
+  .address-check-form{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:10px;margin-top:16px;align-items:end}
+  .address-check-form .field{margin:0}
+  .address-check-form input{width:100%;min-height:50px;background:rgba(5,11,20,.72);border:1px solid var(--line2);
+    border-radius:12px;color:var(--text);padding:12px 14px;font-size:16px;font-family:inherit}
+  .address-check-form input.mono-input{font-family:var(--mono);font-size:13.5px}
+  .address-check-form input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
+  .address-check-form .btn{min-height:50px;justify-content:center;white-space:nowrap}
+  .address-check-result{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:15px;
+    background:rgba(5,11,20,.5);font-size:14.5px;line-height:1.65;overflow-wrap:anywhere}
+  .address-check-result.err{border-color:rgba(255,120,120,.55);color:#ffd7d7}
+  .address-check-result .check-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+  .address-check-result .xlm-big{font-size:28px;font-weight:850;letter-spacing:-.03em;line-height:1.1}
+  .address-check-result .check-meta{color:var(--muted);font-size:13.5px}
+  .address-check-holdings{margin-top:12px;border-top:1px solid var(--line)}
+  .address-check-holdings .hrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .address-check-holdings .hrow:last-child{border-bottom:0}
+  .address-check-estimate{margin-top:12px;padding:12px;border-radius:12px;background:rgba(255,180,84,.08);border:1px solid rgba(255,180,84,.35)}
+  .address-check-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  @media (max-width:760px){.address-check-form{grid-template-columns:1fr}.address-check-form .btn{width:100%}.address-check{padding:16px}}
   .tax-country-card{margin:0 0 16px;padding:22px;border-color:rgba(46,230,168,.5);
     background:linear-gradient(135deg,rgba(46,230,168,.14),rgba(25,200,216,.08) 55%,rgba(11,23,40,.9));
     box-shadow:0 18px 50px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.08)}
@@ -613,6 +641,29 @@
         </select>
       </div>
       <p class="country-note" id="countryNote"></p>
+
+      <div class="address-check" id="addressCheck">
+        <div class="address-check-head">
+          <div>
+            <h2>👀 Check any Stellar address</h2>
+            <p class="sub2">Paste a Stellar <strong>testnet</strong> address to read its XLM and trustlines. No wallet connection and <strong>no signing</strong> — this is view-only.</p>
+          </div>
+          <span class="viewonly-pill">View-only · no signing</span>
+        </div>
+        <form class="address-check-form" id="addressCheckForm">
+          <div class="field">
+            <label for="addressCheckAddr">Stellar address (starts with G)</label>
+            <input class="mono-input" id="addressCheckAddr" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="G…" aria-describedby="addressCheckHelp" required />
+          </div>
+          <div class="field">
+            <label for="addressCheckCost">Bought at $/XLM <span style="color:var(--faint)">(optional)</span></label>
+            <input id="addressCheckCost" type="number" inputmode="decimal" min="0" step="any" placeholder="0.42" />
+          </div>
+          <button class="btn btn-primary" id="addressCheckBtn" type="submit">Check address</button>
+        </form>
+        <p class="note" id="addressCheckHelp" style="margin-top:10px">Add what you paid per XLM to estimate the unrealised loss at the current labelled price and your selected tax-country mode. Estimate only — not tax advice.</p>
+        <div class="address-check-result" id="addressCheckResult" role="status" aria-live="polite" hidden></div>
+      </div>
       <p class="hero-note" id="heroNote">Tap <strong>Connect Wallet</strong> on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed demo XLM price (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest (mode shown per run below). <span id="status" role="status" aria-live="polite"></span></p>
     </div>
 
@@ -957,7 +1008,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>100 XLM on-chain vault cap · 10 XLM agent slice · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>71/71 agent · 7/7 contract</b></div>
+        <div class="kv"><span>Tests</span><b>74/74 agent · 7/7 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -1391,6 +1442,7 @@
     }
 
     window.__demoPrice = s.price.priceUsd;
+    window.__priceSource = s.price.source;
     $("price").textContent = money(s.price.priceUsd);
     $("priceSource").textContent = "Source: " + plainPriceSource(s.price.source);
     $("cost").textContent = money(s.unrealised.costUsd);
@@ -1896,6 +1948,105 @@
       ? document.getElementById("wallet").scrollIntoView({ behavior: "smooth" })
       : openPicker()));
   $("disconnectBtn").addEventListener("click", disconnectWallet);
+
+  // Prominent hero address check: public Horizon read only. It never connects
+  // a wallet, asks for a signature, registers a lot, or moves funds.
+  function renderAddressCheckResult(html, isError) {
+    const box = $("addressCheckResult");
+    box.hidden = false;
+    box.className = "address-check-result" + (isError ? " err" : "");
+    box.innerHTML = html;
+  }
+  $("addressCheckForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const addr = $("addressCheckAddr").value.trim().toUpperCase();
+    const boughtRaw = $("addressCheckCost").value.trim();
+    const bought = boughtRaw === "" ? null : Number(boughtRaw);
+    const btn = $("addressCheckBtn");
+    if (!/^G[A-Z2-7]{55}$/.test(addr)) {
+      renderAddressCheckResult("<strong>That is not a valid Stellar address.</strong><br>Use a 56-character testnet account address starting with <span class=\"mono\">G</span>. Nothing was connected or signed.", true);
+      $("addressCheckAddr").focus();
+      return;
+    }
+    if (bought !== null && !(bought > 0)) {
+      renderAddressCheckResult("<strong>Check the bought price.</strong><br>Leave it blank, or enter a price above $0 per XLM.", true);
+      $("addressCheckCost").focus();
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Checking…";
+    renderAddressCheckResult("Reading <span class=\"mono\">" + esc(shortAddr(addr)) + "</span> from Stellar testnet…", false);
+    try {
+      const res = await fetch("/api/holdings?address=" + encodeURIComponent(addr));
+      const h = await res.json().catch(() => ({}));
+      if (!res.ok || h.error) throw new Error(h.error || ("Holdings read failed (HTTP " + res.status + ")."));
+      const holdings = Array.isArray(h.holdings) ? h.holdings : [];
+      const xlmRow = holdings.find((x) => x.isNative);
+      const xlm = xlmRow ? Number(xlmRow.balance) || 0 : 0;
+      const country = COUNTRY_UI[selectedCountry()] || COUNTRY_UI.OTHER;
+      const price = Number(window.__demoPrice);
+      const priceLabel = Number.isFinite(price) && price > 0
+        ? money(price) + "/XLM (" + esc(plainPriceSource(window.__priceSource || "demo price")) + ")"
+        : "price still loading";
+      let estimate = "";
+      if (bought !== null && Number.isFinite(price) && price > 0) {
+        const basis = xlm * bought;
+        const value = xlm * price;
+        const pnl = value - basis;
+        const pct = bought > 0 ? Math.abs((bought - price) / bought * 100) : 0;
+        const estBenefit = Math.max(0, -pnl) * 0.18;
+        const estCost = value * 0.006;
+        const would = pnl < 0 && pct >= 10 && estBenefit > estCost;
+        estimate = "<div class=\"address-check-estimate\">" +
+          (pnl < 0
+            ? "<strong>Estimated unrealised loss: " + money(-pnl) + "</strong> (" + pct.toFixed(1) + "% below your " + money(bought) + "/XLM cost).<br>"
+            : "<strong>No unrealised loss at this price:</strong> estimated gain " + money(pnl) + " (" + pct.toFixed(1) + "% above your " + money(bought) + "/XLM cost).<br>") +
+          "Cost basis " + money(basis) + " · current value " + money(value) + " at " + priceLabel + ".<br>" +
+          (would
+            ? "🤖 Under <strong>" + esc(country.label) + " · " + esc(country.modeLabel) + "</strong>, this passes the 10% threshold and estimated benefit " + money(estBenefit) + " beats estimated costs " + money(estCost) + ", so Rebasis would look to harvest a capped slice."
+            : "🤖 Under <strong>" + esc(country.label) + " · " + esc(country.modeLabel) + "</strong>, Rebasis would skip for now: " + (pnl >= 0 ? "there is no loss to book." : pct < 10 ? "the loss is under the 10% threshold." : "estimated benefit does not beat estimated costs yet.")) +
+          "<br><span class=\"check-meta\">Uses the full XLM balance as one purchase for this quick estimate; real lots use FIFO. Actual harvests are capped per slice.</span></div>";
+      } else if (bought !== null) {
+        estimate = "<div class=\"address-check-estimate\">Price is still loading — tap <strong>Check address</strong> again in a moment for the loss estimate.</div>";
+      } else {
+        estimate = "<div class=\"address-check-estimate\">Add <strong>Bought at $/XLM</strong> above and check again to estimate the unrealised loss under <strong>" + esc(country.label) + " · " + esc(country.modeLabel) + "</strong>.</div>";
+      }
+      const rows = holdings.length ? holdings.map((x) =>
+        "<div class=\"hrow\"><span><strong>" + esc(x.asset) + "</strong>" +
+        (x.issuer ? " <span class=\"mono\">" + esc(String(x.issuer).slice(0, 6)) + "…" + esc(String(x.issuer).slice(-4)) + "</span>" : " <span class=\"check-meta\">native</span>") +
+        "</span><span>" + Number(x.balance).toLocaleString(undefined, { maximumFractionDigits: 7 }) + "</span></div>").join("")
+        : "<div class=\"hrow\"><span>Not funded on testnet yet</span><span>0 XLM</span></div>";
+      renderAddressCheckResult(
+        "<div class=\"check-top\"><div><div class=\"check-meta\">👀 View-only · Stellar testnet · no signing</div>" +
+        "<div class=\"xlm-big\">" + xlm.toLocaleString(undefined, { maximumFractionDigits: 7 }) + " XLM</div>" +
+        "<div class=\"check-meta mono\">" + esc(shortAddr(addr)) + "</div></div>" +
+        "<span class=\"viewonly-pill\">" + esc(country.label) + " · " + esc(country.modeLabel) + "</span></div>" +
+        "<div class=\"address-check-holdings\">" + rows + "</div>" +
+        (h.funded ? "" : "<p class=\"check-meta\">This address has no funded testnet account yet. Friendbot can fund it from the wallet section after you load it view-only.</p>") +
+        estimate +
+        "<div class=\"address-check-actions\"><button class=\"btn btn-ghost\" type=\"button\" data-use-viewonly=\"" + esc(addr) + "\">Use this address view-only</button>" +
+        "<a class=\"btn btn-ghost\" href=\"https://stellar.expert/explorer/testnet/account/" + esc(addr) + "\" target=\"_blank\" rel=\"noreferrer\">Explorer ↗</a></div>",
+        false);
+    } catch (err) {
+      renderAddressCheckResult("<strong>Could not check that address.</strong><br>" + esc(err.message || "Please try again.") + "<br><span class=\"check-meta\">View-only read — nothing was connected, signed, or sent.</span>", true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Check address";
+    }
+  });
+  $("addressCheckResult").addEventListener("click", (e) => {
+    const useBtn = e.target.closest("[data-use-viewonly]");
+    if (!useBtn) return;
+    const addr = useBtn.getAttribute("data-use-viewonly");
+    if (!/^G[A-Z2-7]{55}$/.test(addr)) return;
+    wallet.address = addr; wallet.network = "TESTNET";
+    wallet.passphrase = TESTNET_PASSPHRASE; wallet.viewOnly = true; wallet.provider = null;
+    $("viewOnlyAddr").value = addr;
+    renderWallet();
+    document.getElementById("wallet").scrollIntoView({ behavior: "smooth" });
+    walletMsg("👀 View-only mode for " + esc(shortAddr(addr)) + ". No wallet is connected and nothing can be signed.", "ok");
+    toast("👀 View-only testnet address loaded.", "ok");
+  });
   $("viewOnlyForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const addr = $("viewOnlyAddr").value.trim().toUpperCase();

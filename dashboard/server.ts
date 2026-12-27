@@ -178,6 +178,8 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (url.pathname === "/api/holdings" && req.method === "GET") {
+      const retry = rateLimited(req, "holdings", 60, 60_000);
+      if (retry) { tooMany(res, retry, "holdings"); return; }
       sendJson(res, 200, await readHoldings(url.searchParams.get("address")));
       return;
     }

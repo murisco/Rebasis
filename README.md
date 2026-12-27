@@ -26,11 +26,11 @@ You sign one capped permission. Every 30 minutes Rebasis compares what you paid 
 | Personal vault (phone) | Personal vault phone proof (2026-12-26 21:11 WAT): user created own v3 vault [`CDTDSNTG…UUIJTJ`](https://stellar.expert/explorer/testnet/contract/CDTDSNTGCQJ27F6GL727LK7KB6PHT2DRXVGDYN3H2FZRUJ6ZONUUIJTJ) inside Varial, deposited 100 test XLM, saved 100 XLM lot at $0.42; agent harvested directly from that vault in one atomic tx [`af85dfe7…`](https://stellar.expert/explorer/testnet/tx/af85dfe728df3fb220d52d6a4187b81deaf7f06dbe6407e531cfd36a46459db3) — capped 10 XLM slice → 1.1556913 USDC → 9.9400917 XLM back, $16.00 modelled full-lot loss, $1.60 actual swapped-slice loss, receipt #0. **Withdraw proven:** the owner later withdrew their own deposit from this personal vault themselves. Honest note — repeat incident: re-saving the same lot twice re-booked it (receipts #1/#2, plus a residual-fragment harvest, vault 99.8202748 XLM after 3 spreads). Fixed: lot re-save dedupe, same-day slice idempotency, slice-only accounting, regression tests. We do not claim a purchase can never be harvested twice — the remainder legitimately harvests later slices; the same slice cannot re-book. |
 | Phone-proven wallet flow | 2026-12-26 inside Varial app browser: Connect Wallet → WalletConnect → deposit **10 test XLM SUCCESS** (tx `96fd6a306bb7…`) |
 | Tax CSV | Downloadable live: [`/api/tax.csv`](https://rebasis-production.up.railway.app/api/tax.csv) |
-| Tests | Agent/dashboard **71/71** (`npm test`) · Contract **7/7** (`cargo test`) |
+| Tests | Agent/dashboard **74/74** (`npm test`) · Contract **7/7** (`cargo test`) |
 
 ## Try it in 2 minutes (no real money)
 
-1. Open https://rebasis-production.up.railway.app — try the **no-wallet simulator** first.
+1. Open https://rebasis-production.up.railway.app — paste any Stellar testnet `G…` address into **Check any Stellar address** in the hero (view-only, no signing; optional bought price estimates the loss), or try the **no-wallet simulator**.
 2. Install **Varial Wallet** (formerly Freighter), switch to **Testnet**.
 3. Tap **Connect Wallet → WalletConnect → Open wallet app**, approve. Green TESTNET badge appears.
 4. Tap **Fund with test XLM (Friendbot)** for free test funds.
@@ -61,7 +61,7 @@ Crypto holders sitting on unrealised losses pay more tax than they need to. Book
 - **Any-wallet connect** — WalletConnect apps (Varial/Lobstr/xBull), browser extension, Albedo, labelled view-only fallback; phone + desktop
 - **Per-depositor ledger + withdraw own** — deposit credited to your address; withdraw yourself anytime, owner cannot touch your credit
 - **Create my vault + agent monitoring** — per-user vault from same WASM, you own pause; deposit + add purchase lot registers vault/owner/lot/country with the server (persisted), agent checks every 30 minutes and **Check my vault now** tests instantly. Shared-vault deposits register the same way. On a ≥10% loss where benefit beats cost and policy is not paused, capped live testnet swap (≤10 XLM slice; 100 XLM on-chain vault cap) **directly from your vault** via the Soroswap router in one atomic transaction, receipt written by the vault itself, slice basis updated (remainder keeps old basis), run-log/CSV proof with modelled vs actual separated
-- **No-wallet simulator, checks chart, decision explanation** with safety checks
+- **Paste-address check + no-wallet simulator** — hero view-only `G…` lookup reads testnet XLM/trustlines with no signing, optional bought price estimates unrealised loss under the selected country mode; plus checks chart and decision explanation with safety checks
 - **Holdings auto-read** from Horizon, Friendbot funding, live vault state
 - **Tax-ready CSV download** + public run log with explorer links
 
@@ -112,7 +112,7 @@ npm ci             # exact deps from package-lock.json
 npm run demo:dry   # simulator-only demo slice (guarded: refuses to reset an existing log without REBASIS_DEMO_RESET=1)
 npm start          # dashboard at http://localhost:4173
 npm run agent      # 30-minute scheduler
-npm test           # 71/71 agent/dashboard tests
+npm test           # 74/74 agent/dashboard tests
 # contract: cd contracts/rebasis-vault && cargo test   # 7/7
 ```
 
