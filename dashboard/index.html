@@ -1826,9 +1826,9 @@
       $("holdingsNote").textContent = "Auto-read from Horizon testnet. Amount prefilled from your XLM balance — just add what you paid per XLM.";
     } catch (e) { $("holdingsBox").hidden = true; }
   }
-  // Rebasis localStorage keys, migrating pre-rename lossbook-* values once.
-  function lsGet(key) { try { let v = localStorage.getItem("rebasis-" + key); if (v === null) { v = localStorage.getItem("lossbook-" + key); if (v !== null) { localStorage.setItem("rebasis-" + key, v); localStorage.removeItem("lossbook-" + key); } } return v; } catch { return null; } }
-  function lsSet(key, value) { try { localStorage.setItem("rebasis-" + key, value); localStorage.removeItem("lossbook-" + key); } catch {} }
+  // Rebasis localStorage keys.
+  function lsGet(key) { try { return localStorage.getItem("rebasis-" + key); } catch { return null; } }
+  function lsSet(key, value) { try { localStorage.setItem("rebasis-" + key, value); } catch {} }
   const LEGACY_VAULT_ID = "CAZEX3YVY2UM3ETHTVMPUQIALCAKQKH4MFYXL2IPITRDYSOABSLM7ESI";
   function personalVaultId() {
     let id = lsGet("personal-vault");

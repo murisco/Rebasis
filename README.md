@@ -4,8 +4,6 @@
 
 **An autonomous agent on Stellar that books your crypto losses for tax while you keep the coin.** The decision engine is deterministic rules (FIFO + loss threshold + benefit-vs-cost), not an LLM — “AI agent” here means an autonomous on-chain agent with a capped permission, and every decision shows its numbers.
 
-_Renamed Rebasis on 2026-12-26 (repo and primary domain renamed too; the old domain is kept only so earlier links still work)._
-
 🌐 **Live:** https://rebasis-production.up.railway.app · 📦 **Repo:** https://github.com/murisco/Rebasis · ⛓️ **Stellar testnet** · Built for **Stellar Hacks: Full Orbit** (Dec 2026)
 
 You sign one capped permission. Every 30 minutes Rebasis compares what you paid for each purchase lot (FIFO) with today's price. When XLM (the only asset in this build) is down far enough that booking the loss beats the swap cost — using an 18% estimated tax-rate and 0.6% estimated fees+slippage assumption — the agent swaps a capped slice (max 10 XLM; on-chain vault cap 100 XLM) to USDC and straight back, records the realised loss and new cost basis **for that slice only** (the remainder keeps its old basis), and publishes the proof. Not tax advice.

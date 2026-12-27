@@ -13,8 +13,6 @@ test("scheduler defaults to 30 minutes, env override respected", () => {
   assert.equal(intervalMs({} as NodeJS.ProcessEnv), 30 * MIN);
   assert.equal(intervalMs({ REBASIS_INTERVAL_MINUTES: "5" } as NodeJS.ProcessEnv), 5 * MIN);
   assert.equal(intervalMs({ REBASIS_INTERVAL_MINUTES: "junk" } as NodeJS.ProcessEnv), 30 * MIN);
-  // pre-rename LOSSBOOK_* fallback during env migration
-  assert.equal(intervalMs({ LOSSBOOK_INTERVAL_MINUTES: "7" } as NodeJS.ProcessEnv), 7 * MIN);
 });
 
 test("missed-run detection counts whole skipped intervals with grace", () => {
