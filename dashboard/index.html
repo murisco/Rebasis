@@ -1741,8 +1741,8 @@
     $("connectBtn").textContent = label;
     // Header already shows the connected address; the hero CTA moves the
     // user to the next step instead of repeating it.
-    $("connectBtnHero").textContent = wallet.address ? "Start harvesting →" : "Connect Wallet";
-    $("connectBtnHero").setAttribute("aria-label", wallet.address ? "Start harvesting: choose your tax country and deposit" : "Connect Wallet");
+    $("connectBtnHero").textContent = wallet.address ? "Get started →" : "Connect Wallet";
+    $("connectBtnHero").setAttribute("aria-label", wallet.address ? "Get started: choose your tax country and deposit" : "Connect Wallet");
     $("connectBtnPanel").textContent = "Connect Wallet";
   }
   function setConnecting(on) {
