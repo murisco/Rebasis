@@ -220,7 +220,7 @@ test("active vault identity: personal vs shared is crystal clear, deposit target
   assert.ok(menu.includes("Active vault"), "menu vault section labelled");
   const banner = html.slice(html.indexOf('id="vaultIdentity"'), html.indexOf('id="vaultBalLabel"'));
   assert.ok(!banner.includes("useMyVaultBtn") && !banner.includes("useSharedVaultBtn"), "no switcher buttons in main-page banner");
-  assert.ok(banner.includes("Switch vault in the ☰ menu"), "banner points to menu switcher");
+  assert.ok(banner.includes("⇄ Switch vault"), "banner points to menu switcher");
   assert.ok(!html.includes("vault-switch"), "old main-page switcher gone");
   // personal vault is the default when one exists; shared proof stays visible
   assert.match(html, /return personalVaultId\(\) \? "mine" : "shared";/);

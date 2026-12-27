@@ -64,7 +64,7 @@
     pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .menu-btn:hover{background:rgba(148,197,255,.12)}
   .menu-btn span{pointer-events:none;display:block;width:20px;height:2px;background:currentColor;border-radius:2px;margin:2.5px 0}
-  .nav-actions .site-menu{display:block;position:absolute;top:calc(100% + 10px);right:0;z-index:30;min-width:230px;max-width:min(86vw,300px);padding:8px;pointer-events:auto;
+  .nav-actions .site-menu{display:block;position:absolute;top:calc(100% + 10px);right:0;z-index:30;width:min(86vw,300px);max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;padding:8px;pointer-events:auto;
     background:var(--panel2);border:1px solid var(--line2);border-radius:16px;box-shadow:var(--shadow)}
   .site-menu a{display:block;padding:11px 13px;border-radius:10px;color:var(--text);font-weight:650;font-size:15px}
   .site-menu a:hover{background:rgba(148,197,255,.09);text-decoration:none}
@@ -275,12 +275,16 @@
   .vault-kind{display:inline-block;font-size:11.5px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:#03231a;background:linear-gradient(92deg,var(--teal),#5eead4);border-radius:999px;padding:5px 11px}
   .vault-identity.shared .vault-kind{color:var(--text);background:rgba(148,197,255,.16);border:1px solid var(--line2)}
   .vault-identity h4{font-size:21px;margin:10px 0 4px}.vault-identity p{color:var(--muted);margin:0 0 10px;line-height:1.5}
-  .menu-vault{border-top:1px solid var(--line);margin-top:6px;padding:10px 4px 4px}
-  .menu-vault .menu-vault-label{padding:0 9px 6px;color:var(--faint);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
-  .menu-vault button{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:11px 13px;color:var(--text);font:inherit;font-weight:650;font-size:15px;cursor:pointer}
-  .menu-vault button:hover:not(:disabled){background:rgba(148,197,255,.09)}
-  .menu-vault button[aria-pressed="true"]{border-color:var(--teal);background:rgba(45,212,191,.1)}
-  .menu-vault button:disabled{color:var(--faint);cursor:not-allowed}
+  .menu-vault{border:1px solid rgba(45,212,191,.4);background:linear-gradient(135deg,rgba(45,212,191,.14),rgba(56,189,248,.07));border-radius:14px;margin:0 0 8px;padding:12px}
+  .menu-vault .menu-vault-label{padding:0 2px 9px;color:var(--text);font-size:12px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}
+  .menu-vault .menu-vault-label small{display:block;margin-top:3px;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;line-height:1.4}
+  .menu-vault button{display:flex;align-items:center;width:100%;min-height:48px;text-align:left;background:rgba(5,11,20,.42);border:1px solid var(--line2);border-radius:11px;padding:11px 13px;color:var(--text);font:inherit;font-weight:750;font-size:15px;cursor:pointer;touch-action:manipulation}
+  .menu-vault button + button{margin-top:8px}
+  .menu-vault button:hover:not(:disabled){background:rgba(148,197,255,.13)}
+  .menu-vault button[aria-pressed="true"]{border-color:transparent;color:#03231a;background:linear-gradient(92deg,var(--teal),#5eead4);box-shadow:0 8px 22px rgba(46,230,168,.22)}
+  .menu-vault button:disabled{color:var(--faint);cursor:not-allowed;opacity:.72}
+  .switch-vault-btn{display:inline-flex;align-items:center;min-height:36px;margin-left:8px;padding:6px 12px;border-radius:999px;border:1px solid rgba(45,212,191,.55);background:rgba(45,212,191,.12);color:#b8f5dd;font:inherit;font-size:13px;font-weight:800;cursor:pointer;touch-action:manipulation}
+  .switch-vault-btn:hover{background:rgba(45,212,191,.2)}
   .bal{background:rgba(5,11,20,.45);border:1px solid var(--line);border-radius:14px;padding:15px}
   .bal .label{color:var(--faint);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
   .bal .num{font-size:24px;font-weight:830;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -573,6 +577,11 @@
       <button class="btn btn-primary wallet-btn" id="connectBtn" type="button">Connect Wallet</button>
       <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-haspopup="true" aria-expanded="false" aria-controls="siteMenu"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></button>
       <nav class="site-menu" id="siteMenu" aria-label="Site menu" hidden>
+        <div class="menu-vault" role="group" aria-label="Choose active vault">
+          <div class="menu-vault-label">🏦 Active vault<small>Tap one to switch where deposits go.</small></div>
+          <button id="useMyVaultBtn" type="button" aria-pressed="false" disabled>My vault</button>
+          <button id="useSharedVaultBtn" type="button" aria-pressed="true">✓ Shared demo vault</button>
+        </div>
         <a href="#try">Try it</a>
         <a href="#how">How it works</a>
         <a href="#proof">Proof</a>
@@ -596,11 +605,6 @@
           </select>
           <p class="menu-country-note" id="menuCountryNote"></p>
         </div>
-        <div class="menu-vault" role="group" aria-label="Choose active vault">
-          <div class="menu-vault-label">Active vault</div>
-          <button id="useMyVaultBtn" type="button" aria-pressed="false" disabled>My vault</button>
-          <button id="useSharedVaultBtn" type="button" aria-pressed="true">Shared demo vault</button>
-        </div>
         <div class="menu-ledger" id="menuLedger">Stellar testnet ledger <b>loading…</b></div>
       </nav>
     </div>
@@ -611,9 +615,15 @@
     var menuBtn = document.getElementById("menuBtn"), siteMenu = document.getElementById("siteMenu");
     function setMenu(open) { siteMenu.hidden = !open; menuBtn.setAttribute("aria-expanded", String(open)); menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu"); }
     menuBtn.addEventListener("click", function (e) { e.stopPropagation(); setMenu(siteMenu.hidden); });
-    siteMenu.addEventListener("click", function (e) { if (e.target.closest("select,.menu-country")) return; setMenu(false); });
+    siteMenu.addEventListener("click", function (e) { if (e.target.closest("select,.menu-country,.menu-vault")) return; setMenu(false); });
     document.addEventListener("click", function (e) { if (!siteMenu.hidden && !siteMenu.contains(e.target) && e.target !== menuBtn) setMenu(false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !siteMenu.hidden) { setMenu(false); menuBtn.focus(); } });
+    window.__openVaultSwitcher = function () {
+      setMenu(true);
+      siteMenu.scrollTop = 0;
+      var selected = siteMenu.querySelector('.menu-vault button[aria-pressed="true"]:not(:disabled)') || document.getElementById("useSharedVaultBtn");
+      if (selected) selected.focus({ preventScroll: true });
+    };
   })();
 </script>
 
@@ -782,7 +792,7 @@
             <span class="vault-kind" id="vaultKindBadge">Shared demo vault</span>
             <h4 id="vaultIdentityTitle">You are using the shared demo vault</h4>
             <p id="vaultIdentityText">Deposits below go to the shared demo vault and are credited to your address. Create your own vault if you want to be the owner.</p>
-            <p class="note" style="margin:0">Active vault address: <a class="mono" id="vaultIdentityAddress" href="#" target="_blank" rel="noreferrer">loading…</a> · Switch vault in the ☰ menu.</p>
+            <p class="note" style="margin:0">Active vault address: <a class="mono" id="vaultIdentityAddress" href="#" target="_blank" rel="noreferrer">loading…</a><button class="switch-vault-btn" id="switchVaultBtn" type="button" aria-haspopup="true" aria-controls="siteMenu">⇄ Switch vault</button></p>
           </div>
           <div class="bal-grid">
             <div class="bal"><div class="label">Your wallet</div><div class="num" id="walletBal">—</div><div class="sub">XLM on Stellar testnet</div></div>
@@ -1008,7 +1018,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>100 XLM on-chain vault cap · 10 XLM agent slice · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>74/74 agent · 7/7 contract</b></div>
+        <div class="kv"><span>Tests</span><b>76/76 agent · 7/7 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -1893,6 +1903,7 @@
   }
   document.addEventListener("click", (e) => {
     if (!e.target) return;
+    if (e.target.id === "switchVaultBtn") { if (window.__openVaultSwitcher) window.__openVaultSwitcher(); return; }
     if (e.target.id === "useMyVaultBtn") selectVault("mine", true);
     if (e.target.id === "useSharedVaultBtn") selectVault("shared", true);
     if (e.target.id === "legacyVaultBtn") {

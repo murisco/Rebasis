@@ -29,7 +29,7 @@ test("hero, menu, wallet and simulator country selectors stay in sync and persis
   assert.match(html, /lsSet\("country", code\)/);
   assert.match(html, /syncCountrySelectors\(savedCountry\)/);
   // Menu must not close while the user is choosing a country.
-  assert.match(html, /e\.target\.closest\("select,\.menu-country"\)/);
+  assert.match(html, /e\.target\.closest\("select,\.menu-country,\.menu-vault"\)/);
 });
 
 test("registration sends the selected country and existing country is shown honestly", () => {

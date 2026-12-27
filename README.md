@@ -26,7 +26,7 @@ You sign one capped permission. Every 30 minutes Rebasis compares what you paid 
 | Personal vault (phone) | Personal vault phone proof (2026-12-26 21:11 WAT): user created own v3 vault [`CDTDSNTG…UUIJTJ`](https://stellar.expert/explorer/testnet/contract/CDTDSNTGCQJ27F6GL727LK7KB6PHT2DRXVGDYN3H2FZRUJ6ZONUUIJTJ) inside Varial, deposited 100 test XLM, saved 100 XLM lot at $0.42; agent harvested directly from that vault in one atomic tx [`af85dfe7…`](https://stellar.expert/explorer/testnet/tx/af85dfe728df3fb220d52d6a4187b81deaf7f06dbe6407e531cfd36a46459db3) — capped 10 XLM slice → 1.1556913 USDC → 9.9400917 XLM back, $16.00 modelled full-lot loss, $1.60 actual swapped-slice loss, receipt #0. **Withdraw proven:** the owner later withdrew their own deposit from this personal vault themselves. Honest note — repeat incident: re-saving the same lot twice re-booked it (receipts #1/#2, plus a residual-fragment harvest, vault 99.8202748 XLM after 3 spreads). Fixed: lot re-save dedupe, same-day slice idempotency, slice-only accounting, regression tests. We do not claim a purchase can never be harvested twice — the remainder legitimately harvests later slices; the same slice cannot re-book. |
 | Phone-proven wallet flow | 2026-12-26 inside Varial app browser: Connect Wallet → WalletConnect → deposit **10 test XLM SUCCESS** (tx `96fd6a306bb7…`) |
 | Tax CSV | Downloadable live: [`/api/tax.csv`](https://rebasis-production.up.railway.app/api/tax.csv) |
-| Tests | Agent/dashboard **74/74** (`npm test`) · Contract **7/7** (`cargo test`) |
+| Tests | Agent/dashboard **76/76** (`npm test`) · Contract **7/7** (`cargo test`) |
 
 ## Try it in 2 minutes (no real money)
 
@@ -112,7 +112,7 @@ npm ci             # exact deps from package-lock.json
 npm run demo:dry   # simulator-only demo slice (guarded: refuses to reset an existing log without REBASIS_DEMO_RESET=1)
 npm start          # dashboard at http://localhost:4173
 npm run agent      # 30-minute scheduler
-npm test           # 74/74 agent/dashboard tests
+npm test           # 76/76 agent/dashboard tests
 # contract: cd contracts/rebasis-vault && cargo test   # 7/7
 ```
 
