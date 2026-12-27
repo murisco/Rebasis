@@ -1018,7 +1018,7 @@
         <div class="kv"><span>Deposited</span><b>100 XLM</b></div>
         <div class="kv"><span>Harvest receipts on-chain</span><b>1 (receipt #0, verified)</b></div>
         <div class="kv"><span>Policy caps</span><b>100 XLM on-chain vault cap · 10 XLM agent slice · ≥10% loss · expiry set</b></div>
-        <div class="kv"><span>Tests</span><b>76/76 agent · 7/7 contract</b></div>
+        <div class="kv"><span>Tests</span><b>77/77 agent · 7/7 contract</b></div>
       </div>
       <div class="card">
         <h3>Transactions</h3>
@@ -1739,7 +1739,10 @@
       : "Tap <strong>Connect Wallet</strong> on <strong>testnet</strong> to deposit test XLM into the vault — signing stays in your wallet. Demo book uses a disclosed demo XLM price (shown in the portfolio panel); live Soroswap testnet swaps are capped at 10 XLM per harvest (mode shown per run below). <span id=\"status\" role=\"status\" aria-live=\"polite\"></span>"; }
     const label = wallet.address ? shortAddr(wallet.address) : "Connect Wallet";
     $("connectBtn").textContent = label;
-    $("connectBtnHero").textContent = wallet.address ? "Wallet: " + shortAddr(wallet.address) : "Connect Wallet";
+    // Header already shows the connected address; the hero CTA moves the
+    // user to the next step instead of repeating it.
+    $("connectBtnHero").textContent = wallet.address ? "Start harvesting →" : "Connect Wallet";
+    $("connectBtnHero").setAttribute("aria-label", wallet.address ? "Start harvesting: choose your tax country and deposit" : "Connect Wallet");
     $("connectBtnPanel").textContent = "Connect Wallet";
   }
   function setConnecting(on) {
@@ -1954,10 +1957,13 @@
     renderWallet();
     $("walletHint").textContent = "Disconnected. Tap Connect Wallet to reconnect.";
   }
-  ["connectBtn", "connectBtnHero", "connectBtnPanel"].forEach((id) =>
+  ["connectBtn", "connectBtnPanel"].forEach((id) =>
     $(id).addEventListener("click", () => wallet.address
       ? document.getElementById("wallet").scrollIntoView({ behavior: "smooth" })
       : openPicker()));
+  $("connectBtnHero").addEventListener("click", () => wallet.address
+    ? document.getElementById("taxCountryCard").scrollIntoView({ behavior: "smooth", block: "start" })
+    : openPicker());
   $("disconnectBtn").addEventListener("click", disconnectWallet);
 
   // Prominent hero address check: public Horizon read only. It never connects

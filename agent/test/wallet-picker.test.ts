@@ -226,3 +226,10 @@ test("active vault identity: personal vs shared is crystal clear, deposit target
   assert.match(html, /return personalVaultId\(\) \? "mine" : "shared";/);
   assert.ok(html.includes('id="proof"') && html.includes('id="runs"') && html.includes('id="onchain"'), "shared proof sections remain");
 });
+
+test("hero CTA: no duplicate wallet address, connected state starts harvesting", () => {
+  assert.ok(!html.includes('"Wallet: " + shortAddr(wallet.address)'), "hero must not repeat the header address");
+  assert.match(html, /\$\("connectBtn"\)\.textContent = label;/, "header keeps the connected address");
+  assert.match(html, /\$\("connectBtnHero"\)\.textContent = wallet\.address \? "Start harvesting →" : "Connect Wallet";/);
+  assert.match(html, /\$\("connectBtnHero"\)\.addEventListener\("click", \(\) => wallet\.address\s*\? document\.getElementById\("taxCountryCard"\)\.scrollIntoView\(\{ behavior: "smooth", block: "start" \}\)\s*: openPicker\(\)\);/);
+});
