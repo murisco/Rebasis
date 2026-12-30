@@ -564,6 +564,27 @@
     .mesh,.orbit,.h-line,.hero .lede,.hero .ctas,.vault.rise,.bc-line,.bc-area,.bc-dot{animation:none!important}
     .bc-line{stroke-dashoffset:0}.bc-area,.bc-dot{opacity:1}.vault{transform:none}.logo-mark{transition:none}
   }
+
+  /* Balanced phone frame only */
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{max-width:100%;overflow-x:hidden}
+  img,svg,input,select,textarea{max-width:100%}
+  @media (max-width:560px){
+    .wrap{padding:0 14px}
+    .nav{padding:10px 0;gap:8px}.brand{font-size:17px;gap:8px}.logo-mark{width:34px;height:34px}
+    .wallet-btn{max-width:42vw;padding:9px 12px;font-size:13px}
+    .hero{padding:24px 0 22px;gap:20px}
+    h1{font-size:35px}
+    .vault{padding:18px;border-radius:20px}.vault-amount{font-size:34px}
+    .flow{grid-template-columns:1fr auto 1fr auto 1fr;gap:5px}.flow .arrow{transform:none}
+    .flow .node{padding:9px 3px}.flow .node b{font-size:13px}.flow .node span{font-size:9.5px}
+    .card{padding:17px;border-radius:18px}
+    .stats,.pf-grid,.tax-totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .stats .stat:last-child{grid-column:span 2}
+    .stat{padding:15px}.stat .num{font-size:25px;overflow-wrap:anywhere}
+    .bal-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.bal{padding:13px}.bal .num{font-size:19px}
+    .kv{gap:10px}.kv span{white-space:normal}
+  }
 </style>
 </head>
 <body>
@@ -2735,5 +2756,6 @@
     cta.addEventListener('pointerleave',function(){cta.style.transform='';});}
 })();
 </script>
+
 </body>
 </html>
